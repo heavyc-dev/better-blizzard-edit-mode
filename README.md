@@ -53,8 +53,15 @@ again.
 A layout is an ordinary Edit Mode layout named "Better Blizzard UI". You can keep adjusting it in Edit
 Mode, and your own layouts stay in Edit Mode's list to switch back to.
 
-- **Stacked bars:** three action bars stacked at the bottom center with the gryphons around them, and
-  your own and your target's frame either side of the cast bar.
+The setup window shows a small picture of each one to pick from:
+
+- **Blizzard Modern** and **Blizzard Classic:** Blizzard's own two layouts, untouched.
+- **Three stacked bars:** three action bars stacked at the bottom center inside the gryphons, with your
+  own and your target's frame either side of the cast bar.
+- **Two stacked bars:** the same with two bars.
+- **Three stacked + side bars:** three stacked bars plus two more down the right edge.
+
+Picking one reloads the interface once, then setup carries on where it left off.
 
 ## What it does not do
 

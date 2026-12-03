@@ -317,7 +317,8 @@ local function ApplyPresetToLayout(layout, base, preset)
     end
 end
 
--- which of bars 2-8 a layout needs switched on (it never switches one off)
+-- which of bars 2-8 a layout switches on (true) or off (false); bars it
+-- doesn't mention are left as they are
 local BAR_PROXY = {
     Bar2 = "PROXY_SHOW_ACTIONBAR_2", Bar3 = "PROXY_SHOW_ACTIONBAR_3",
     RightBar1 = "PROXY_SHOW_ACTIONBAR_4", RightBar2 = "PROXY_SHOW_ACTIONBAR_5",
@@ -328,7 +329,7 @@ local BAR_PROXY = {
 local function ShowBars(enabled)
     if not (Settings and Settings.SetValue) then return end
     for key, proxy in pairs(BAR_PROXY) do
-        if enabled[key] then pcall(Settings.SetValue, proxy, true) end
+        if enabled[key] ~= nil then pcall(Settings.SetValue, proxy, enabled[key]) end
     end
 end
 
@@ -358,6 +359,20 @@ function ns.ApplyLayout(key)
         return false
     end
 
+    -- one of Blizzard's own presets: just switch to it
+    if preset.blizzard then
+        for i = 1, presetCount do
+            if info.layouts[i].layoutName == preset.blizzard then
+                C_EditMode.SetActiveLayout(i)
+                ns.db.layout, ns.db.layoutCheck = key, preset.blizzard
+                ReloadUI()
+                return true
+            end
+        end
+        ns.Print("This client doesn't have Blizzard's %s layout.", preset.blizzard)
+        return false
+    end
+
     wipe(skipped)
     local layout = DeepCopy(modern)
     layout.layoutName = LAYOUT_NAME
@@ -384,7 +399,27 @@ function ns.ApplyLayout(key)
     C_EditMode.SetActiveLayout(slot)
     ShowBars(preset.actionBars.enabled)
 
-    ns.db.layout = key
+    ns.db.layout, ns.db.layoutCheck = key, LAYOUT_NAME
     ReloadUI()
     return true
 end
+
+-- after that reload: did the game keep it? Say so either way.
+ns.OnLogin(function()
+    local want = ns.db.layoutCheck
+    if not want then return end
+    ns.db.layoutCheck = nil
+    C_Timer.After(2, function()
+        local ok, info = pcall(C_EditMode.GetLayouts)
+        local presets = EditModePresetLayoutManager and EditModePresetLayoutManager:GetCopyOfPresetLayouts() or {}
+        local active = ok and info and info.activeLayout
+        local l = active and (presets[active] or (info.layouts and info.layouts[active - #presets]))
+        local name = l and l.layoutName
+        local preset = ns.layouts[ns.db.layout]
+        if name == want then
+            ns.Print("Layout applied: %s. Adjust it any time in Edit Mode.", preset and preset.name or want)
+        else
+            ns.Print("The layout wasn't kept by the game (active: %s). Try /bbui setup again.", tostring(name))
+        end
+    end)
+end)

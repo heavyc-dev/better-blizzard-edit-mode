@@ -1,14 +1,14 @@
 -------------------------------------------------------------------------------
 --  Better Blizzard UI - setup window (/bbui setup; shown once at first login)
 --
---  A few short steps in one of Blizzard's own window frames: pick a layout,
---  then tick what you want. Every tick takes effect straight away, so you see
+--  A few short steps in one of Blizzard's own window frames: pick a layout
+--  from pictures of each, then tick what you want. Every tick takes effect straight away, so you see
 --  it behind the window. Nothing here is required: closing it at any point
 --  leaves the defaults, and the same switches live in the options panel.
 -------------------------------------------------------------------------------
 local _, ns = ...
 
-local WIDTH, HEIGHT = 440, 460
+local WIDTH, HEIGHT = 448, 620
 local LEFT, TOP = 24, -64
 
 -- the steps after the layout one: which sections of ns.sections share a page
@@ -67,33 +67,79 @@ local function NewPage(title, intro)
     return page, y
 end
 
--- step 1: where things sit
+-- step 1: where things sit. One card per layout with a small picture of the
+-- screen; click one to select it.
+local CARD_W, CARD_H, PREVIEW_W = 196, 150, 180
+local PREVIEW_H = PREVIEW_W * 56 / 100
+local KIND_COLOR = {
+    bar  = { 0.90, 0.72, 0.25 }, unit = { 0.30, 0.75, 0.30 }, cast = { 0.35, 0.62, 1.00 },
+    map  = { 0.55, 0.55, 0.55 }, chat = { 0.40, 0.40, 0.40 }, xp   = { 0.55, 0.30, 0.75 },
+}
+local BORDER, BORDER_ON = { 0.5, 0.5, 0.5 }, { 1, 0.82, 0 }
+
+local function Card(page, key, name, description, preview)
+    local card = CreateFrame("Button", nil, page, "BackdropTemplate")
+    card:SetSize(CARD_W, CARD_H)
+    card:SetBackdrop({
+        bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
+        edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", edgeSize = 14,
+        insets = { left = 3, right = 3, top = 3, bottom = 3 },
+    })
+    card:SetBackdropColor(0, 0, 0, 0.6)
+    local screen = CreateFrame("Frame", nil, card)
+    screen:SetSize(PREVIEW_W, PREVIEW_H)
+    screen:SetPoint("TOP", 0, -8)
+    local bg = screen:CreateTexture(nil, "BACKGROUND")
+    bg:SetAllPoints()
+    bg:SetColorTexture(0.08, 0.09, 0.11, 1)
+    local unit = PREVIEW_W / 100
+    for _, r in ipairs(preview or {}) do
+        local t = screen:CreateTexture(nil, "ARTWORK")
+        local c = KIND_COLOR[r[1]] or KIND_COLOR.chat
+        t:SetColorTexture(c[1], c[2], c[3], 0.9)
+        t:SetSize(r[4] * unit, r[5] * unit)
+        t:SetPoint("BOTTOMLEFT", r[2] * unit, r[3] * unit)
+    end
+    if not preview then
+        local fs = screen:CreateFontString(nil, "ARTWORK", "GameFontDisable")
+        fs:SetPoint("CENTER")
+        fs:SetText("As it is now")
+    end
+    local label = card:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
+    label:SetPoint("BOTTOM", 0, 12)
+    label:SetText(name)
+    card:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
+    Tooltip(card, name, description)
+    card.key = key
+    return card
+end
+
 local function LayoutPage()
     local page, y = NewPage("Layout",
-        "Where your bars and frames sit. A layout is an ordinary Edit Mode layout, so you can keep adjusting it in Edit Mode, and your own layouts stay in Edit Mode's list.")
-    local radios = {}
+        "Pick where your bars and frames sit. You can keep adjusting any of them in Edit Mode afterwards.")
+    page.cards = {}
     local function Pick(key)
         chosenLayout = key
-        for k, r in pairs(radios) do r:SetChecked(k == (key or "")) end
+        for _, card in ipairs(page.cards) do
+            local c = card.key == key and BORDER_ON or BORDER
+            card:SetBackdropBorderColor(c[1], c[2], c[3])
+        end
+        if win.next then win.next:SetText(key and "Apply layout" or NEXT or "Next") end
     end
-    local function Radio(key, name, description)
-        local r = CreateFrame("CheckButton", nil, page, "UIRadioButtonTemplate")
-        r:SetPoint("TOPLEFT", LEFT, y)
-        Label(r, name)
-        r:SetScript("OnClick", function() Pick(key) end)
-        radios[key or ""] = r
-        y = y - 22
-        local fs = Heading(page, description, y, "GameFontDisableSmall")
-        fs:SetPoint("TOPLEFT", LEFT + 22, y)
-        fs:SetWidth(WIDTH - LEFT * 2 - 22)
-        y = y - fs:GetStringHeight() - 14
+    local function Add(key, name, description, preview)
+        local card = Card(page, key, name, description, preview)
+        local i = #page.cards
+        card:SetPoint("TOPLEFT", LEFT + (i % 2) * (CARD_W + 8), y - math.floor(i / 2) * (CARD_H + 8))
+        card:SetScript("OnClick", function() Pick(key) end)
+        page.cards[i + 1] = card
     end
-    Radio(nil, "Keep my current layout", "Nothing moves.")
+    Add(nil, "Keep my current layout", "Nothing moves.")
     for _, key in ipairs(ns.layoutOrder) do
         local l = ns.layouts[key]
-        Radio(key, l.name, l.description .. " Applied when you finish; the interface reloads once.")
+        Add(key, l.name, l.description .. " The interface reloads once to apply it, then setup carries on.",
+            l.preview)
     end
-    Pick(nil)
+    page.Pick = Pick
     return page
 end
 
@@ -134,13 +180,12 @@ local function ShowStep(n)
     for key, cb in pairs(pages[n].boxes or {}) do cb:SetChecked(ns.db[key]) end
     win.back:SetEnabled(n > 1)
     win.next:SetText(n == #pages and "Finish" or NEXT or "Next")
+    if n == 1 then pages[1].Pick(nil) end
     win.count:SetFormattedText("Step %d of %d", n, #pages)
 end
 
 local function Finish()
     ns.db.setupDone = true
-    -- a layout reloads the interface; if it can't run now the window stays up
-    if chosenLayout and not ns.ApplyLayout(chosenLayout) then return end
     win:Hide()
     ns.Print("Set up. Change anything later in Options > AddOns > Better Blizzard UI, or /bbui setup.")
 end
@@ -169,7 +214,16 @@ local function Build()
     win.next:SetSize(100, 22)
     win.next:SetPoint("BOTTOMRIGHT", -12, 12)
     win.next:SetScript("OnClick", function()
-        if step == #pages then Finish() else ShowStep(step + 1) end
+        if step == #pages then
+            Finish()
+        elseif step == 1 and chosenLayout then
+            -- applying reloads the interface: carry on at step 2 afterwards.
+            -- If it can't run right now the window stays where it is.
+            ns.db.setupStep = 2
+            if not ns.ApplyLayout(chosenLayout) then ns.db.setupStep = nil end
+        else
+            ShowStep(step + 1)
+        end
     end)
     win.back = CreateFrame("Button", nil, win, "UIPanelButtonTemplate")
     win.back:SetSize(100, 22)
@@ -180,16 +234,18 @@ local function Build()
     win.count:SetPoint("BOTTOMLEFT", 16, 17)
 end
 
-function ns.ShowSetup()
+function ns.ShowSetup(atStep)
     if not win then Build() end
-    ShowStep(1)
+    ShowStep(atStep or 1)
     win:Show()
 end
 
 -- once, at the first login with the addon; never in combat
 ns.OnLogin(function()
-    if ns.db.setupDone then return end
-    C_Timer.After(3, function()
-        if not ns.db.setupDone and not InCombatLockdown() then ns.ShowSetup() end
+    local resume = ns.db.setupStep -- a layout was just applied: carry on
+    ns.db.setupStep = nil
+    if ns.db.setupDone and not resume then return end
+    C_Timer.After(resume and 1 or 3, function()
+        if not InCombatLockdown() then ns.ShowSetup(resume) end
     end)
 end)
