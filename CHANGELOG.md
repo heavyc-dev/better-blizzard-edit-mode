@@ -9,6 +9,10 @@ First version, started from the frame features of Ironbark UI.
 - Level circle on party portraits.
 - Clickable reminders for your missing buffs and removable debuffs on your own, party and raid frames.
 - Your HoTs and shields under your own and party frames.
+- Cast bar colored by spell type, cast time under the bar, optional always-on empty bar.
+- One bag window with sorting and a Sections view.
+- Nameplates: fade the ones you aren't targeting and the ones behind walls.
+- Tooltips beside the cursor; optional fewer tooltips in combat.
 
 ---
 

@@ -50,6 +50,35 @@ local function Build()
         function() ns.ToggleBuffTest() end,
         "Shows every reminder icon on your frames so you can see where they sit. Click again to stop.", true))
 
+    Header("Cast bar")
+    local function CastBar() ns.RefreshCastBar() end
+    Checkbox("castColors", "Color by spell type",
+        "Heals green, channels blue, damage orange, everything else gold, on Blizzard's own bar art. Failed and uninterruptible casts keep their usual colors.",
+        CastBar)
+    Checkbox("castTimeBelow", "Cast time under the bar",
+        "The cast time sits centered under the bar instead of off its right end. Turning off needs /reload.",
+        CastBar)
+    Checkbox("castBarAlways", "Always show the cast bar",
+        "Keeps the empty cast bar frame on screen between casts.", CastBar)
+
+    Header("Bags")
+    Checkbox("combinedBags", "One bag window",
+        "All bags in one window made from Blizzard's own bag art, with a sort button and a Sections view. Stands down when another bag addon is running. Turning off needs /reload.",
+        function() ns.RefreshBags() end)
+
+    Header("Nameplates")
+    local function Nameplates() ns.RefreshNameplates() end
+    Checkbox("nameplateFade", "Fade nameplates you aren't targeting",
+        "With a target selected, every other nameplate drops to 60% so yours stands out.", Nameplates)
+    Checkbox("nameplateWalls", "Fade nameplates behind walls",
+        "Nameplates of units you can't see fade further.", Nameplates)
+
+    Header("Tooltips")
+    Checkbox("tooltipCursor", "Tooltips beside the cursor",
+        "Tooltips that normally sit in the bottom-right corner appear beside your cursor instead.")
+    Checkbox("tooltipCombatHide", "Fewer tooltips in combat",
+        "In combat, no tooltips for friendly units and their frames or for action buttons. Enemies, items, buffs and debuffs keep theirs. Hold Alt to see a hidden one anyway.")
+
     Settings.RegisterAddOnCategory(cat)
 end
 

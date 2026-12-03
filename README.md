@@ -21,12 +21,33 @@ It works the moment it is installed. There is nothing to set up.
   for debuffs you can remove. Click an icon to cast it on that player. They stay clickable in combat.
 - Your heal-over-time spells and shields under your own and each party member's frame, with a timer.
 
-Each of these is one switch in Options > AddOns > Better Blizzard UI (`/bbui`). All are on by default.
+**Cast bar**
+
+- Colored by spell type on Blizzard's own bar art: heals green, channels blue, damage orange, everything
+  else gold. Failed and uninterruptible casts keep their usual colors.
+- Cast time centered under the bar. Optionally, the empty bar stays on screen between casts.
+
+**Bags**
+
+- One bag window built from Blizzard's own bag art, with a sort button and a Sections view. Items
+  click, drag, sell and show tooltips exactly like stock bags.
+
+**Nameplates**
+
+- Two settings the game has but its options panel doesn't show: fade the nameplates you aren't
+  targeting, and fade the ones behind walls.
+
+**Tooltips**
+
+- Tooltips beside the cursor instead of in the corner. Optionally, fewer tooltips in combat.
+
+Each of these is one switch in Options > AddOns > Better Blizzard UI (`/bbui`). Game settings a feature
+changes are put back when you switch it off.
 
 ## What it does not do
 
-Moving and resizing bars and frames is Edit Mode's job, and Edit Mode already does it. Chat, bags,
-quests, meters, keybinds and the minimap are not this addon's purpose.
+Moving and resizing what Edit Mode already moves is Edit Mode's job. Chat, quests, meters, keybinds and
+the minimap are not this addon's purpose.
 
 ## Tenets
 
