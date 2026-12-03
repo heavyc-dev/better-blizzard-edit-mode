@@ -1,63 +1,50 @@
 # Better Blizzard Edit Mode
 
-The default World of Warcraft UI, a little better. Blizzard's own frames, with the handful of things
-they are missing. Built and tested against the WoW Forever client (Interface 16001). No libraries, no
-bundled art.
+More options in Edit Mode, for Blizzard's own frames. Built and tested against the WoW Forever client
+(Interface 16001). No libraries, no bundled art.
 
-It works the moment it is installed. Most of what it adds shows up inside Edit Mode, on the frame you click.
+There is nothing to set up and no options panel. Open Edit Mode, click a frame, and its extra options
+are in its settings box, under Blizzard's own. They belong to the layout you are editing, and Edit
+Mode's own Save and Revert buttons save and revert them.
 
-## What it does
+## The options
 
-**Unit frames**
+**Player, target and focus frames**
 
-- Class-colored health on the player, target and focus frames.
-- Compact health and power text: `961 | 100%`.
-- That text shows on mouseover and in combat (or always, as an option).
-- A level circle on each party member's portrait, colored by how their level compares to yours.
+- **Bar Length**: longer health and power bars without a taller frame, on Blizzard's own frame art.
+- **Bar Text**: value, percent, both, none, or Blizzard's own wording.
+- **Class-Colored Health**, **Class Icon Portrait**, **Name Size**.
+- Hide the name, level, PvP icon or leader icon; on your own frame also the group number, the resting
+  icon and the damage numbers on your portrait.
+
+**Party frames** (the classic ones)
+
+- **Horizontal**: the members side by side instead of in a column, kept that way in combat.
+- **Show In Raids**: your own group's frames stay up when the group is a raid.
+- **Bar Length**, **Bar Text**, **Class Icon Portrait**, **Name Size**, **Level On Portraits**,
+  **Hide Names**, **Hide Pets**.
+
+**Action bars, stance bar, pet bar, micro menu, bag bar**
+
+- **Show Only On Mouseover**, with **Faded Opacity** for how visible it stays the rest of the time.
+- On action bars: hide macro names, hide keybind text, keybind text size, red icon when out of range;
+  on Action Bar 1, hide the gryphons.
 
 **Cast bar**
 
-- Colored by spell type on Blizzard's own bar art: heals green, channels blue, damage orange, everything
-  else gold. Failed and uninterruptible casts keep their usual colors.
-- Cast time centered under the bar. Optionally, the empty bar stays on screen between casts.
+- **Bar Width**, **Bar Height**, **Show Spell Icon**, **Color By Spell Type**, **Cast Time** as
+  remaining or elapsed / total, **Cast Time Under Bar**, **Always Show**.
 
-**Bags**
+**Minimap**
 
-- One bag window built from Blizzard's own bag art, with a sort button and a Sections view. Items
-  click, drag, sell and show tooltips exactly like stock bags.
+- **Collect Addon Buttons**: addon minimap buttons tucked into one slide-out button.
+- Hide the zone name, tracking button, zoom buttons, calendar or clock.
 
-**Nameplates**
+**Buffs and debuffs, tooltip, small frames**
 
-- Two settings the game has but its options panel doesn't show: fade the nameplates you aren't
-  targeting, and fade the ones behind walls.
-
-**Tooltips**
-
-- Tooltips beside the cursor instead of in the corner. Optionally, fewer tooltips in combat.
-
-Each of these is one switch in Options > AddOns > Better Blizzard Edit Mode (`/bbem`). Game settings a feature
-changes are put back when you switch it off.
-
-## More options in Edit Mode
-
-Click a frame in Edit Mode and more options appear in its settings box, under Blizzard's own. They
-belong to the layout you are editing, and Edit Mode's own Save and Revert buttons save and revert them.
-
-- **Bar Length** (player, target, focus): longer health and power bars without a taller frame, on
-  Blizzard's own frame art.
-- **Bar Text** (player, target, focus, party): value, percent, both, none, or Blizzard's own wording.
-- **Hide Name**, **Hide Level** (player, target, focus), and on your own frame **Hide Resting Icon** and
-  **Hide Portrait Damage Numbers**.
-- **Bar Length** on the classic party frames too (one value for all four).
-- **Show In Raids** on the classic party frames: your own group's frames stay up when the group is a
-  raid.
-- **Horizontal** on the classic party frames: the members side by side instead of in a column, kept
-  that way in combat.
-- On the minimap: hide the zone name, tracking button, zoom buttons, calendar or clock.
-- On your buffs and debuffs: **Timer Text Size**.
-- On the cast bar: **Bar Width**, **Show Spell Icon**, and **Cast Time** as remaining or elapsed / total.
-- On each action bar: **Hide Macro Names**, **Hide Keybind Text**, **Show Only On Mouseover**, and on
-  Action Bar 1 **Hide Gryphons**.
+- Buffs and debuffs: **Timer Text Size**, **Stack Count Size**, **Hide Timers**.
+- Tooltip: **Beside The Cursor**, **Fewer Tooltips In Combat**, **Tooltip Size**.
+- Durability figure and vehicle seat: **Hide**.
 
 ## Moving what Edit Mode can't
 
@@ -67,8 +54,7 @@ a box to move its frame; right-click it to put the frame back where Blizzard has
 
 ## What it does not do
 
-Moving and resizing what Edit Mode already moves is Edit Mode's job. Chat, quests, meters, keybinds and
-the minimap are not this addon's purpose.
+Anything outside Edit Mode: bags, chat, quests, nameplates, meters, keybinds.
 
 ## Tenets
 

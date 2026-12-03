@@ -2,7 +2,6 @@
 --  Better Blizzard Edit Mode - the stock unit frames, a little better
 --    * class-colored health (player / target / focus)
 --    * compact "961 | 100%" health + power text
---    * that text held on screen in combat (or always, as an option)
 --    * a level badge on each party member's portrait
 --
 --  WoW Forever runs the 12.x engine: unit health/power can be "secret" values
@@ -222,16 +221,7 @@ local function HookParty()
     end
 end
 
--------------------------------------------------------------------------------
---  Health/power text: mouseover always works (statusText CVar 0). With
---  "always show" on (alwaysText) or during combat we hold it shown by
---  switching that CVar to 1, and back to 0 when neither applies.
---
---  Not through the bars' ShowStatusBarText(): called from an addon it runs
---  Blizzard's text update as addon code, which may not compare the (secret)
---  health values and errors out, and it leaves the bar's lock counter written
---  by an addon so every later update of that bar fails the same way.
--------------------------------------------------------------------------------
+-- every bar whose text we may rewrite
 local function TextBars()
     local bars, frames = {}, UnitFrames()
     for _, f in ipairs(ClassicPartyMembers()) do frames[#frames + 1] = f end
@@ -242,42 +232,6 @@ local function TextBars()
         end
     end
     return bars
-end
-
--- Goes by the CVar itself, not a remembered state, so it also recovers when
--- something else (a crash mid-fight) changed it. A player who already has the
--- numbers always on keeps them: we only switch off what we switched on.
-local function SetCombatText(inCombat)
-    local show = (inCombat or ns.db.alwaysText) and true or false
-    local on = GetCVar("statusText") == "1"
-    if show then
-        if on then return end
-        ns.db.combatTextHeld = true -- it was us: ours to switch back off
-        pcall(SetCVar, "statusText", "1")
-    else
-        if not on or not ns.db.combatTextHeld then return end -- off, or the player's own choice
-        ns.db.combatTextHeld = nil
-        pcall(SetCVar, "statusText", "0")
-    end
-    -- the game re-reads the CVar at the bar's next change; until then show /
-    -- hide the text ourselves (plain widget calls, nothing of Blizzard's run)
-    for _, bar in ipairs(TextBars()) do
-        local fs = bar.TextString
-        if fs then
-            if show then
-                fs:Show()
-                local unit = bar.unit
-                local mode = TextMode(bar)
-                if mode ~= "blizzard" and unit and UnitExists(unit) and not UnitIsDeadOrGhost(unit) then
-                    local f = bar:GetParent()
-                    while f and not f.healthbar do f = f:GetParent() end
-                    pcall(Write, fs, unit, (f and f.healthbar == bar) and true or false, mode)
-                end
-            elseif not bar:IsMouseOver() then
-                fs:Hide()
-            end
-        end
-    end
 end
 
 -------------------------------------------------------------------------------
@@ -297,18 +251,12 @@ ns.OnLogin(function()
     end
     HookParty()
     for _, e in ipairs({ "PLAYER_ENTERING_WORLD", "PLAYER_TARGET_CHANGED", "PLAYER_FOCUS_CHANGED",
-        "GROUP_ROSTER_UPDATE", "PLAYER_REGEN_ENABLED", "PLAYER_REGEN_DISABLED", "UNIT_LEVEL",
-        "PLAYER_LEVEL_UP" }) do
+        "GROUP_ROSTER_UPDATE", "UNIT_LEVEL", "PLAYER_LEVEL_UP" }) do
         ev:RegisterEvent(e)
     end
 end)
 
 ev:SetScript("OnEvent", function(_, event)
-    if event == "PLAYER_REGEN_DISABLED" then
-        SetCombatText(true)
-        return
-    end
-    SetCombatText(event ~= "PLAYER_REGEN_ENABLED" and InCombatLockdown())
     if event == "GROUP_ROSTER_UPDATE" or event == "PLAYER_ENTERING_WORLD" then
         HookParty()
     else
@@ -323,7 +271,6 @@ end)
 -- options call this so a switch takes effect without a reload
 function ns.RefreshFrames()
     RecolorAll()
-    SetCombatText(InCombatLockdown())
     -- text that is on screen now takes its new wording at once (back to
     -- Blizzard's own wording happens at the bar's next change)
     for _, bar in ipairs(TextBars()) do

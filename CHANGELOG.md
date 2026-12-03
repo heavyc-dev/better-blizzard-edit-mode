@@ -5,11 +5,9 @@
 First version, started from the frame features of Ironbark UI.
 
 - Class-colored health on the player, target and focus frames.
-- Compact health and power text (`961 | 100%`), shown on mouseover and in combat, or always.
+- Compact health and power text (`961 | 100%`).
 - Level circle on party portraits.
 - Cast bar colored by spell type, cast time under the bar, optional always-on empty bar.
-- One bag window with sorting and a Sections view.
-- Nameplates: fade the ones you aren't targeting and the ones behind walls.
 - Tooltips beside the cursor; optional fewer tooltips in combat.
 - Edit Mode: more options for the frame you click, in a panel under Blizzard's own settings box, kept
   per layout. Bar Length (player, target, focus): longer health and power bars on Blizzard's own frame

@@ -1,6 +1,6 @@
 ## Interface: 16001
 ## Title: Better Blizzard Edit Mode
-## Notes: More options for Blizzard's own UI, mostly inside Edit Mode: longer bars and hideable parts on your frames, horizontal party frames, action bar and cast bar options, and moving the frames Edit Mode leaves out. Looks stock.
+## Notes: More options in Edit Mode for Blizzard's own frames: longer bars and hideable parts on unit frames, horizontal party frames, action bar, cast bar, minimap and tooltip options, and moving the frames Edit Mode leaves out. Saved by Edit Mode's own Save button.
 ## Author: Heavy C Dev
 ## X-License: MIT
 ## Version: 0.1.0
@@ -17,10 +17,7 @@ Frames\ActionBars.lua
 Frames\Fade.lua
 Frames\Auras.lua
 Frames\PartyRow.lua
-Bags\Bags.lua
-World\Nameplates.lua
 World\MinimapButtons.lua
 UI\Tooltips.lua
 Layout\Movers.lua
-UI\Options.lua
 UI\EditModePanel.lua
