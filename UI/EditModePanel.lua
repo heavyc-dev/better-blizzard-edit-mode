@@ -38,6 +38,14 @@ local OPTIONS = {
     PartyFrame  = { BAR_TEXT },
 }
 
+OPTIONS.PlayerCastingBarFrame = {
+    { key = "barWidth", label = "Bar Width", kind = "slider", min = 100, max = 200, step = 10, default = 100,
+      suffix = "%", apply = "RefreshCastBar" },
+    { key = "showIcon", label = "Show Spell Icon", kind = "check", apply = "RefreshCastBar" },
+    { key = "castTime", label = "Cast Time", kind = "choice", apply = "RefreshCastBar", default = "remaining",
+      choices = { { "remaining", "Remaining" }, { "total", "Elapsed / Total" } } },
+}
+
 -- every action bar; Action Bar 1 also has the gryphons
 local function Check(key, label, can)
     return { key = key, label = label, kind = "check", apply = "RefreshActionBars", can = can }
@@ -58,7 +66,7 @@ function ns.GetLayoutValue(frame, key)
     return l and l[frame] and l[frame][key]
 end
 
-local function SetLayoutValue(frame, key, value)
+function ns.SetLayoutValue(frame, key, value)
     local all, name = ns.db.layoutValues, LayoutName()
     all[name] = all[name] or {}
     all[name][frame] = all[name][frame] or {}
@@ -192,7 +200,7 @@ local function Row(name, opt)
     row.label:SetText(opt.label)
     BUILD[opt.kind](row, opt, function(v)
         if ns.GetLayoutValue(name, opt.key) == v then return end
-        SetLayoutValue(name, opt.key, v)
+        ns.SetLayoutValue(name, opt.key, v)
         ns[opt.apply]()
     end)
     rows[id] = row

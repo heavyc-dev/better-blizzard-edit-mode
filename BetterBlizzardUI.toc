@@ -18,6 +18,7 @@ World\Nameplates.lua
 UI\Tooltips.lua
 Layout\Layouts.lua
 Layout\EditMode.lua
+Layout\Movers.lua
 UI\Options.lua
 UI\Setup.lua
 UI\EditModePanel.lua

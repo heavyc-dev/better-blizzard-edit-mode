@@ -48,8 +48,15 @@ belong to the layout you are editing.
 - **Bar Text** (player, target, focus, party): value, percent, both, none, or Blizzard's own wording.
 - **Hide Name**, **Hide Level** (player, target, focus), and on your own frame **Hide Resting Icon** and
   **Hide Portrait Damage Numbers**.
+- On the cast bar: **Bar Width**, **Show Spell Icon**, and **Cast Time** as remaining or elapsed / total.
 - On each action bar: **Hide Macro Names**, **Hide Keybind Text**, **Show Only On Mouseover**, and on
   Action Bar 1 **Hide Gryphons**.
+
+## Moving what Edit Mode can't
+
+While Edit Mode is open, a few frames it has no place for get a blue box of their own: error messages,
+target of target, focus target, loot rolls, alerts, zone objectives, totems and the ticket status. Drag
+a box to move its frame; right-click it to put the frame back where Blizzard has it.
 
 ## Setup
 

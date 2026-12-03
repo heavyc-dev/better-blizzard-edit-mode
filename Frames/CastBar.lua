@@ -199,6 +199,52 @@ local function UpdateGhost()
 end
 
 
+-------------------------------------------------------------------------------
+--  From Edit Mode, per layout: a wider bar, the spell's icon beside it, and
+--  the time as "elapsed / total".
+-------------------------------------------------------------------------------
+local NAME = "PlayerCastingBarFrame"
+local base = {} -- region -> Blizzard's own width
+
+local function SetWidth(region, percent, least)
+    if not region then return end
+    base[region] = base[region] or region:GetWidth()
+    region:SetWidth(math.max(least or 0, base[region] * percent / 100))
+end
+
+local function ShowIcon(bar)
+    local icon = bar.Icon
+    if not icon then return end
+    if not ns.GetLayoutValue(NAME, "showIcon") then
+        if icon.__bbuiShown then
+            icon.__bbuiShown = nil
+            icon:Hide()
+        end
+        return
+    end
+    local _, _, texture = UnitCastingInfo("player")
+    if not texture then _, _, texture = UnitChannelInfo("player") end
+    if texture then icon:SetTexture(texture) end
+    icon.__bbuiShown = true
+    icon:Show()
+end
+
+local function TotalTime(bar)
+    local text = bar.CastTimeText
+    if not text or ns.GetLayoutValue(NAME, "castTime") ~= "total" then return end
+    local value, max = bar.value, bar.maxValue
+    if not (value and max) or isSecret(value) or isSecret(max) then return end
+    text:SetFormattedText("%.1f / %.1f", value, max)
+end
+
+local function Resize(bar)
+    local percent = ns.GetLayoutValue(NAME, "barWidth") or 100
+    SetWidth(bar, percent)
+    SetWidth(bar.Text, percent)
+    SetWidth(bar.BorderMask, percent, base[bar.BorderMask]) -- the mask is already wider than the bar
+    ShowIcon(bar)
+end
+
 local function HookCastBar()
     local bar = PlayerCastingBarFrame or CastingBarFrame
     if not bar or bar.__bbuiTint then return end
@@ -208,7 +254,11 @@ local function HookCastBar()
     bar:HookScript("OnEvent", function(self)
         TintCastBar(self)
         PlaceCastTime(self)
+        ShowIcon(self)
     end)
+    if type(bar.UpdateCastTimeText) == "function" then
+        hooksecurefunc(bar, "UpdateCastTimeText", function(self) pcall(TotalTime, self) end)
+    end
     bar:HookScript("OnShow", PlaceCastTime)
     PlaceCastTime(bar)
     if bar.UpdateCastBarTexture then
@@ -219,11 +269,17 @@ end
 function ns.RefreshCastBar()
     HookCastBar()
     local bar = PlayerCastingBarFrame or CastingBarFrame
-    if bar then PlaceCastTime(bar) end
+    if bar then
+        PlaceCastTime(bar)
+        Resize(bar)
+    end
     UpdateGhost()
 end
 
 ns.OnLogin(function()
     HookCastBar()
-    C_Timer.After(1, UpdateGhost) -- after the layout has placed the cast bar
+    C_Timer.After(1, ns.RefreshCastBar) -- after the layout has placed the cast bar
+    local ev = CreateFrame("Frame")
+    ev:RegisterEvent("EDIT_MODE_LAYOUTS_UPDATED")
+    ev:SetScript("OnEvent", function() C_Timer.After(0, ns.RefreshCastBar) end)
 end)
