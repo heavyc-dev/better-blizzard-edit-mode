@@ -1,3 +1,5 @@
+<p align="center"><img src="media/BetterBlizzardEditMode_logo_512.png" width="160" alt="Better Blizzard Edit Mode logo"></p>
+
 # Better Blizzard Edit Mode
 
 More options in Edit Mode, for Blizzard's own frames. Built and tested against the WoW Forever client
@@ -44,7 +46,14 @@ Mode's own Save and Revert buttons save and revert them.
 
 - Buffs and debuffs: **Timer Text Size**, **Stack Count Size**, **Hide Timers**.
 - Tooltip: **Beside The Cursor**, **Fewer Tooltips In Combat**, **Tooltip Size**.
-- Durability figure and vehicle seat: **Hide**.
+- Pet frame: **Bar Text**, **Hide Name**, **Show Only On Mouseover**.
+- XP and reputation bars: **Hide**, **Show Only On Mouseover**, **Class-Colored Fill**.
+- Quest tracker: **Show Only On Mouseover**, **Opacity In Combat**.
+- Chat: **Hide Side Buttons**. Talking head, durability figure and vehicle seat: **Hide**.
+
+Every frame's box also has **Reset Extra Options**. A renamed layout keeps its options, and a new
+layout starts with the options of the one you were on; a layout shared as an import string carries
+only Blizzard's own settings.
 
 ## Moving what Edit Mode can't
 

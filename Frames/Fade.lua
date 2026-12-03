@@ -3,8 +3,8 @@
 --
 --  From Edit Mode, per layout:
 --    * Show Only On Mouseover, with Faded Opacity for how visible the frame
---      stays the rest of the time (0% = gone): action bars, the stance and pet
---      bars, the micro menu, the bag bar, the XP / reputation bars and the
+--      stays the rest of the time (0% = gone): the pet frame, action bars,
+--      the stance and pet bars, the micro menu, the bag bar, the XP / reputation bars and the
 --      quest tracker
 --    * Opacity In Combat, on the quest tracker
 --    * Hide: the durability figure, the vehicle seat indicator and the XP /
@@ -18,7 +18,7 @@
 local _, ns = ...
 
 local BARS = { "MainStatusTrackingBarContainer", "SecondaryStatusTrackingBarContainer" }
-local FADE = { "StanceBar", "PetActionBar", "MicroMenuContainer", "BagsBar", "ObjectiveTrackerFrame",
+local FADE = { "PetFrame", "StanceBar", "PetActionBar", "MicroMenuContainer", "BagsBar", "ObjectiveTrackerFrame",
                BARS[1], BARS[2] }
 for name in pairs(ns.actionBars) do FADE[#FADE + 1] = name end
 local HIDE = { "DurabilityFrame", "VehicleSeatIndicator", BARS[1], BARS[2] }

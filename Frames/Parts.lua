@@ -49,6 +49,7 @@ local PARTS = {
         hideName = { { "Name" } },
         hidePets = { { "PetFrame" } },
     },
+    PetFrame = { hideName = { "PetName" } },
     -- the buttons beside the chat window
     ChatFrame1 = {
         hideButtons = { "ChatFrameMenuButton", "ChatFrameChannelButton", "ChatFrameToggleVoiceDeafenButton",

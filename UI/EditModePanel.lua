@@ -83,10 +83,15 @@ OPTIONS.BuffFrame, OPTIONS.DebuffFrame = { TIMER_SIZE, COUNT_SIZE, HIDE_TIMERS }
 -- frames that can fade until the mouse is over them (Fade.lua)
 local FADE = Check("fadeOut", "Show Only On Mouseover", "RefreshFade")
 local FADE_ALPHA = Slider("fadeAlpha", "Faded Opacity", "RefreshFade", 0, 100, 10, 0)
-for _, name in ipairs(ns.fadeFrames) do OPTIONS[name] = { FADE, FADE_ALPHA } end
 local function Add(name, opt)
     OPTIONS[name] = OPTIONS[name] or {}
     table.insert(OPTIONS[name], opt)
+end
+Add("PetFrame", BAR_TEXT)
+Add("PetFrame", Hide("hideName", "Hide Name"))
+for _, name in ipairs(ns.fadeFrames) do
+    Add(name, FADE)
+    Add(name, FADE_ALPHA)
 end
 for _, name in ipairs(ns.hideFrames) do Add(name, Check("hide", "Hide", "RefreshFade")) end
 for _, name in ipairs(ns.combatFadeFrames) do
@@ -206,6 +211,59 @@ local function Commit()
         end
     end
     wipe(pending)
+end
+
+-------------------------------------------------------------------------------
+--  Our values are kept under the layout's name, so they have to follow what
+--  happens to layouts in Edit Mode: a renamed layout keeps its values, a new
+--  layout starts with the values of the one you were on (Blizzard starts it
+--  as a copy of that one too), a deleted layout's values go. Worked out by
+--  comparing the saved layouts' names with the last time we looked.
+--  (A layout shared as an import string carries only Blizzard's settings.)
+-------------------------------------------------------------------------------
+local known, lastActive -- the saved layouts' names as last seen; the layout active then
+
+local function LayoutNames()
+    local ok, info = pcall(C_EditMode.GetLayouts)
+    if not ok or type(info) ~= "table" or type(info.layouts) ~= "table" then return nil end
+    local set = {}
+    for _, l in ipairs(info.layouts) do
+        if l.layoutName then set[l.layoutName] = true end
+    end
+    return set
+end
+
+local function Copy(t)
+    if type(t) ~= "table" then return t end
+    local c = {}
+    for k, v in pairs(t) do c[k] = Copy(v) end
+    return c
+end
+
+local function SyncLayouts()
+    local now = LayoutNames()
+    if not now then return end
+    local all = ns.db.layoutValues
+    if known then
+        local added, removed = {}, {}
+        for name in pairs(now) do
+            if not known[name] then added[#added + 1] = name end
+        end
+        for name in pairs(known) do
+            if not now[name] then removed[#removed + 1] = name end
+        end
+        if #added == 1 and #removed == 1 then -- renamed
+            if all[added[1]] == nil then all[added[1]] = all[removed[1]] end
+            all[removed[1]] = nil
+        elseif #added == 1 and #removed == 0 then -- new
+            if all[added[1]] == nil and lastActive and all[lastActive] then
+                all[added[1]] = Copy(all[lastActive])
+            end
+        else -- deleted
+            for _, name in ipairs(removed) do all[name] = nil end
+        end
+    end
+    known, lastActive = now, LayoutName()
 end
 
 local Redraw -- the panel, defined below: shows the values again
@@ -388,6 +446,32 @@ local function Row(name, opt)
     return row
 end
 
+-- "Reset Extra Options", under our rows: every option of ours on this frame
+-- back to its default (Blizzard's own reset button only puts the frame's
+-- position back). Like any other change it is held until Edit Mode's Save.
+local resetButton
+local function ResetButton()
+    if resetButton then return resetButton end
+    local ok, b = pcall(CreateFrame, "Button", nil, holder, "EditModeSystemSettingsDialogButtonTemplate")
+    if not (ok and b) then
+        b = CreateFrame("Button", nil, holder, "UIPanelButtonTemplate")
+        b:SetSize(180, 28)
+    end
+    b:SetText("Reset Extra Options")
+    local function Click()
+        for _, opt in ipairs(b.list or {}) do
+            for _, o in ipairs(opt.members or { opt }) do
+                if ns.GetLayoutValue(b.frame, o.key) ~= nil then ns.SetLayoutValue(b.frame, o.key, nil) end
+            end
+        end
+        ApplyAll()
+        Redraw()
+    end
+    if b.SetOnClickHandler then b:SetOnClickHandler(Click) else b:SetScript("OnClick", Click) end
+    resetButton = b
+    return b
+end
+
 -- Blizzard's buttons under our rows, and the box tall enough. Works from where
 -- things are, so running it twice changes nothing.
 local function Fit()
@@ -444,7 +528,11 @@ local function ShowFor(systemFrame)
     end
     holder:SetShown(shown > 0)
     if shown > 0 then
-        holder:SetSize(330, shown * (ROW_H + ROW_GAP) - ROW_GAP)
+        local reset = ResetButton()
+        reset.frame, reset.list = name, list
+        reset:ClearAllPoints()
+        reset:SetPoint("TOPLEFT", 0, -shown * (ROW_H + ROW_GAP) - 4)
+        holder:SetSize(330, shown * (ROW_H + ROW_GAP) + 4 + reset:GetHeight())
         Fit()
     end
     LightButtons()
@@ -499,9 +587,15 @@ local function Hook()
     if type(dialog.UpdateButtons) == "function" then hooksecurefunc(dialog, "UpdateButtons", LightButtons) end
     dialog:HookScript("OnHide", function() holder:Hide() end)
 
+    -- layouts renamed, made or deleted (first sight of them: just note the names)
+    local layouts = CreateFrame("Frame")
+    layouts:RegisterEvent("EDIT_MODE_LAYOUTS_UPDATED")
+    layouts:SetScript("OnEvent", SyncLayouts)
+
     -- Edit Mode's own Save and Revert
     if EventRegistry and EventRegistry.RegisterCallback then
         EventRegistry:RegisterCallback("EditMode.SavedLayouts", function()
+            SyncLayouts() -- a save may have made the layout (saving from one of Blizzard's own)
             Commit()
             ApplyAll() -- a new layout name may have come with the save
         end, ns)

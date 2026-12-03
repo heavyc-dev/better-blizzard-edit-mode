@@ -1,8 +1,8 @@
 # Changelog
 
-## 0.1.0
+## 0.9.0
 
-First version, started from the frame features of Ironbark UI.
+First public version.
 
 - Class-colored health on the player, target and focus frames.
 - Compact health and power text (`961 | 100%`).
@@ -33,6 +33,10 @@ First version, started from the frame features of Ironbark UI.
 - Edit Mode: XP and reputation bars (Hide, Show Only On Mouseover, Class-Colored Fill); quest tracker
   (Show Only On Mouseover, Opacity In Combat); Buff And Debuff Size on target, focus and party frames;
   talking head Hide; chat Hide Side Buttons.
+- Layouts: a renamed layout keeps its options, and a new layout starts with the options of the one
+  you were on.
+- Edit Mode: Reset Extra Options on each frame; Bar Text, Hide Name and Show Only On Mouseover on the
+  pet frame.
 - Cast bar in Edit Mode: bar width, spell icon, cast time as remaining or elapsed / total.
 - Edit Mode can move error messages, target of target, focus target, loot rolls, alerts, zone
   objectives, totems and the ticket status.

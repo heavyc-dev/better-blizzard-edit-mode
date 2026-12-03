@@ -28,7 +28,8 @@ local function FrameName(bar)
         key = false
         local f = bar:GetParent()
         while f do
-            if f == PlayerFrame or f == TargetFrame or f == FocusFrame or f == PartyFrame then
+            -- (the pet frame sits inside the player frame: it is met first)
+            if f == PetFrame or f == PlayerFrame or f == TargetFrame or f == FocusFrame or f == PartyFrame then
                 key = f:GetName()
                 break
             end
@@ -224,6 +225,7 @@ end
 -- every bar whose text we may rewrite
 local function TextBars()
     local bars, frames = {}, UnitFrames()
+    frames[#frames + 1] = PetFrame
     for _, f in ipairs(ClassicPartyMembers()) do frames[#frames + 1] = f end
     for _, f in ipairs(frames) do
         if f then
@@ -245,6 +247,10 @@ ns.OnLogin(function()
             HookText(f.healthbar, true)
             HookText(f.manabar, false)
         end
+    end
+    if PetFrame then
+        HookText(PetFrame.healthbar, true)
+        HookText(PetFrame.manabar, false)
     end
     if UnitFrameHealthBar_Update then
         hooksecurefunc("UnitFrameHealthBar_Update", function(bar, unit) ColorHealthBar(bar, unit) end)
