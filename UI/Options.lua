@@ -1,10 +1,10 @@
 -------------------------------------------------------------------------------
---  Better Blizzard UI - settings
+--  Better Blizzard UI - the options panel (Esc > Options > AddOns > Better
+--  Blizzard UI, or /bbui). Blizzard's own Settings panel.
 --
---  ns.sections is the one list of switches; the options panel (Esc > Options >
---  AddOns > Better Blizzard UI, or /bbui) is drawn from it. The panel is
---  Blizzard's own Settings panel. Options that belong to one frame are not
---  here: they are in Edit Mode, on that frame (EditModePanel.lua).
+--  Only the few switches with no frame to click in Edit Mode live here.
+--  Everything that belongs to a frame is in Edit Mode, on that frame
+--  (EditModePanel.lua).
 --
 --  Item: { key, label, tooltip, refresh } - refresh names the ns function that
 --  makes the switch take effect without a reload.
@@ -13,29 +13,8 @@ local _, ns = ...
 
 ns.sections = {
     { title = "Unit frames", items = {
-        { "classColors", "Class-colored health",
-          "Player, target and focus health in class colors.", "RefreshFrames" },
-        { "compactText", "Compact health text (961 | 100%)",
-          "One line of value | percent instead of the game's own wording.", "RefreshFrames" },
         { "alwaysText", "Always show health / mana numbers",
           "On your own, target and party frames. Off: on mouseover and in combat.", "RefreshFrames" },
-        { "partyLevels", "Level on party portraits",
-          "A small level circle on each party member's portrait, colored by how their level compares to yours.",
-          "RefreshFrames" },
-    } },
-    { title = "Action bars", items = {
-        { "rangeColor", "Red icon when out of range",
-          "A button's whole icon turns red when your target is too far away, instead of only its keybind text." },
-    } },
-    { title = "Cast bar", items = {
-        { "castColors", "Color by spell type",
-          "Heals green, channels blue, damage orange, everything else gold, on Blizzard's own bar art. Failed and uninterruptible casts keep their usual colors.",
-          "RefreshCastBar" },
-        { "castTimeBelow", "Cast time under the bar",
-          "The cast time sits centered under the bar instead of off its right end. Turning off needs /reload.",
-          "RefreshCastBar" },
-        { "castBarAlways", "Always show the cast bar",
-          "Keeps the empty cast bar frame on screen between casts.", "RefreshCastBar" },
     } },
     { title = "Bags", items = {
         { "combinedBags", "One bag window",
@@ -47,12 +26,6 @@ ns.sections = {
           "With a target selected, every other nameplate drops to 60% so yours stands out.", "RefreshNameplates" },
         { "nameplateWalls", "Fade nameplates behind walls",
           "Nameplates of units you can't see fade further.", "RefreshNameplates" },
-    } },
-    { title = "Tooltips", items = {
-        { "tooltipCursor", "Tooltips beside the cursor",
-          "Tooltips that normally sit in the bottom-right corner appear beside your cursor instead." },
-        { "tooltipCombatHide", "Fewer tooltips in combat",
-          "In combat, no tooltips for friendly units and their frames or for action buttons. Enemies, items, buffs and debuffs keep theirs. Hold Alt to see a hidden one anyway." },
     } },
 }
 

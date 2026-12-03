@@ -13,50 +13,73 @@ local _, ns = ...
 
 -- Option: key, label, kind ("slider" | "check" | "choice"), apply (the ns
 -- function that makes it take effect), can (an ns function: does this
--- client's frame support it?). slider: min, max, step, default, suffix.
--- choice: choices { { value, label } }; no stored value = follow the
--- addon-wide switch.
-local BAR_LENGTH = { key = "barLength", label = "Bar Length", kind = "slider", min = 100, max = 160, step = 5,
-                     default = 100, suffix = "%", apply = "RefreshBarLength", can = "CanSetBarLength" }
-local BAR_TEXT = { key = "barText", label = "Bar Text", kind = "choice", apply = "RefreshFrames", choices = {
-    { "both", "Value | Percent" }, { "value", "Value" }, { "percent", "Percent" },
-    { "none", "None" }, { "blizzard", "Blizzard's" },
-}, default = function() return ns.db.compactText and "both" or "blizzard" end }
-local function Hide(key, label)
-    return { key = key, label = label, kind = "check", apply = "RefreshParts", can = "HasPart" }
+-- client's frame support it?), default (what it is until set; a check with
+-- none is off). slider: min, max, step, suffix. choice: choices
+-- { { value, label } }.
+local function Check(key, label, apply, default, can)
+    return { key = key, label = label, kind = "check", apply = apply, default = default or false, can = can }
+end
+local function Slider(key, label, apply, min, max, step, default, can)
+    return { key = key, label = label, kind = "slider", apply = apply, min = min, max = max, step = step,
+             default = default, suffix = "%", can = can }
 end
 
+local BAR_LENGTH = Slider("barLength", "Bar Length", "RefreshBarLength", 100, 160, 5, 100, "CanSetBarLength")
+local BAR_TEXT = { key = "barText", label = "Bar Text", kind = "choice", apply = "RefreshFrames", default = "both",
+                   choices = { { "both", "Value | Percent" }, { "value", "Value" }, { "percent", "Percent" },
+                               { "none", "None" }, { "blizzard", "Blizzard's" } } }
+local CLASS_COLOR = Check("classColor", "Class-Colored Health", "RefreshFrames", true)
+local function Hide(key, label) return Check(key, label, "RefreshParts", false, "HasPart") end
+
 local OPTIONS = {
-    PlayerFrame = { BAR_LENGTH, BAR_TEXT, Hide("hideName", "Hide Name"), Hide("hideLevel", "Hide Level"),
+    PlayerFrame = { BAR_LENGTH, BAR_TEXT, CLASS_COLOR, Hide("hideName", "Hide Name"), Hide("hideLevel", "Hide Level"),
                     Hide("hideRest", "Hide Resting Icon"), Hide("hideHits", "Hide Portrait Damage Numbers") },
-    TargetFrame = { BAR_LENGTH, BAR_TEXT, Hide("hideName", "Hide Name"), Hide("hideLevel", "Hide Level") },
-    FocusFrame  = { BAR_LENGTH, BAR_TEXT, Hide("hideName", "Hide Name"), Hide("hideLevel", "Hide Level") },
-    PartyFrame  = { { key = "horizontal", label = "Horizontal", kind = "check", apply = "RefreshPartyRow" },
-                    { key = "showInRaid", label = "Show In Raids", kind = "check", apply = "RefreshPartyRow" },
-                    BAR_LENGTH, BAR_TEXT },
+    TargetFrame = { BAR_LENGTH, BAR_TEXT, CLASS_COLOR, Hide("hideName", "Hide Name"), Hide("hideLevel", "Hide Level") },
+    FocusFrame  = { BAR_LENGTH, BAR_TEXT, CLASS_COLOR, Hide("hideName", "Hide Name"), Hide("hideLevel", "Hide Level") },
+    PartyFrame  = { Check("horizontal", "Horizontal", "RefreshPartyRow"),
+                    Check("showInRaid", "Show In Raids", "RefreshPartyRow"),
+                    BAR_LENGTH, BAR_TEXT, Check("levelBadge", "Level On Portraits", "RefreshFrames", true) },
     MinimapCluster = { Hide("hideZoneText", "Hide Zone Name"), Hide("hideTracking", "Hide Tracking Button"),
                        Hide("hideZoom", "Hide Zoom Buttons"), Hide("hideCalendar", "Hide Calendar"),
                        Hide("hideClock", "Hide Clock") },
+    PlayerCastingBarFrame = {
+        Slider("barWidth", "Bar Width", "RefreshCastBar", 100, 200, 10, 100),
+        Slider("barHeight", "Bar Height", "RefreshCastBar", 100, 200, 10, 100),
+        Check("castColors", "Color By Spell Type", "RefreshCastBar", true),
+        Check("showIcon", "Show Spell Icon", "RefreshCastBar"),
+        { key = "castTime", label = "Cast Time", kind = "choice", apply = "RefreshCastBar", default = "remaining",
+          choices = { { "remaining", "Remaining" }, { "total", "Elapsed / Total" } } },
+        Check("castTimeBelow", "Cast Time Under Bar", "RefreshCastBar", true),
+        Check("alwaysShow", "Always Show", "RefreshCastBar"),
+    },
+    GameTooltipDefaultContainer = {
+        Check("atCursor", "Beside The Cursor", "RefreshTooltips", true),
+        Check("combatHide", "Fewer Tooltips In Combat", "RefreshTooltips"),
+    },
 }
-local TIMER_SIZE = { key = "timerSize", label = "Timer Text Size", kind = "slider", min = 100, max = 180, step = 10,
-                     default = 100, suffix = "%", apply = "RefreshAuraTimers", can = "HasAuraTimers" }
+
+local TIMER_SIZE = Slider("timerSize", "Timer Text Size", "RefreshAuraTimers", 100, 180, 10, 100, "HasAuraTimers")
 OPTIONS.BuffFrame, OPTIONS.DebuffFrame = { TIMER_SIZE }, { TIMER_SIZE }
 
-OPTIONS.PlayerCastingBarFrame = {
-    { key = "barWidth", label = "Bar Width", kind = "slider", min = 100, max = 200, step = 10, default = 100,
-      suffix = "%", apply = "RefreshCastBar" },
-    { key = "showIcon", label = "Show Spell Icon", kind = "check", apply = "RefreshCastBar" },
-    { key = "castTime", label = "Cast Time", kind = "choice", apply = "RefreshCastBar", default = "remaining",
-      choices = { { "remaining", "Remaining" }, { "total", "Elapsed / Total" } } },
-}
+-- frames that can fade until the mouse is over them (Fade.lua)
+local FADE = Check("fadeOut", "Show Only On Mouseover", "RefreshFade")
+local FADE_ALPHA = Slider("fadeAlpha", "Faded Opacity", "RefreshFade", 0, 100, 10, 0)
+for _, name in ipairs(ns.fadeFrames) do OPTIONS[name] = { FADE, FADE_ALPHA } end
+for _, name in ipairs(ns.hideFrames) do OPTIONS[name] = { Check("hide", "Hide", "RefreshFade") } end
 
--- every action bar; Action Bar 1 also has the gryphons
-local function Check(key, label, can)
-    return { key = key, label = label, kind = "check", apply = "RefreshActionBars", can = can }
-end
+-- every action bar: its buttons too; Action Bar 1 also has the gryphons
 for name in pairs(ns.actionBars) do
-    OPTIONS[name] = { Check("hideMacroNames", "Hide Macro Names"), Check("hideKeybinds", "Hide Keybind Text"),
-                      Check("fadeOut", "Show Only On Mouseover"), Check("hideGryphons", "Hide Gryphons", "HasGryphons") }
+    local list = OPTIONS[name]
+    list[#list + 1] = Check("hideMacroNames", "Hide Macro Names", "RefreshActionBars")
+    list[#list + 1] = Check("hideKeybinds", "Hide Keybind Text", "RefreshActionBars")
+    list[#list + 1] = Check("rangeColor", "Red Icon Out Of Range", "RefreshActionBars", true)
+    list[#list + 1] = Check("hideGryphons", "Hide Gryphons", "RefreshActionBars", false, "HasGryphons")
+end
+
+local DEFAULTS = {} -- frame name -> key -> default
+for name, list in pairs(OPTIONS) do
+    DEFAULTS[name] = {}
+    for _, opt in ipairs(list) do DEFAULTS[name][opt.key] = opt.default end
 end
 
 -------------------------------------------------------------------------------
@@ -94,6 +117,16 @@ function ns.GetLayoutValue(frame, key)
     return l and l[frame] and l[frame][key]
 end
 
+-- an option's value: what is set for this layout, else the option's default
+function ns.GetOption(frame, key)
+    local value = ns.GetLayoutValue(frame, key)
+    if value == nil then
+        local d = DEFAULTS[frame]
+        value = d and d[key]
+    end
+    return value
+end
+
 local function Store(frame, key, value)
     local all, name = ns.db.layoutValues, LayoutName()
     all[name] = all[name] or {}
@@ -125,7 +158,7 @@ end
 
 -- everything that reads these values, drawn again
 local APPLY = { "RefreshBarLength", "RefreshFrames", "RefreshParts", "RefreshActionBars", "RefreshCastBar",
-                "RefreshAuraTimers", "RefreshPartyRow", "RefreshMovers" }
+                "RefreshAuraTimers", "RefreshPartyRow", "RefreshMovers", "RefreshFade" }
 local function ApplyAll()
     for _, fn in ipairs(APPLY) do
         if ns[fn] then pcall(ns[fn]) end
@@ -266,13 +299,7 @@ local rows = {} -- frame name .. key -> row
 
 -- an option's value now: what is set, else its default
 local function Current(name, opt)
-    local value = ns.GetLayoutValue(name, opt.key)
-    if value == nil then
-        value = opt.default
-        if type(value) == "function" then value = value() end
-    end
-    if value == nil and opt.kind == "check" then value = false end
-    return value
+    return ns.GetOption(name, opt.key)
 end
 
 local function Row(name, opt)

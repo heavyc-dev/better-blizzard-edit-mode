@@ -48,7 +48,7 @@ end
 
 local function HideInCombat(tip)
     if tip ~= GameTooltip then return end
-    if not (ns.db and ns.db.tooltipCombatHide and InCombatLockdown()) or IsAltKeyDown() then return end
+    if not (ns.db and ns.GetOption("GameTooltipDefaultContainer", "combatHide") and InCombatLockdown()) or IsAltKeyDown() then return end
     local ok, unwanted = pcall(Unwanted, tip)
     if ok and unwanted then tip:Hide() end
 end
@@ -72,7 +72,10 @@ end
 --  buttons) appear beside the cursor instead of in the bottom-right corner.
 -------------------------------------------------------------------------------
 hooksecurefunc("GameTooltip_SetDefaultAnchor", function(tooltip, parent)
-    if not (ns.db and ns.db.tooltipCursor) then return end
+    if not (ns.db and ns.GetOption("GameTooltipDefaultContainer", "atCursor")) then return end
     -- down-right of the pointer so it never covers what you're pointing at
     tooltip:SetOwner(parent, "ANCHOR_CURSOR_RIGHT", 24, -24)
 end)
+
+-- both options are read as each tooltip appears: nothing to redraw
+function ns.RefreshTooltips() end

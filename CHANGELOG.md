@@ -21,6 +21,10 @@ First version, started from the frame features of Ironbark UI.
   zoom buttons, calendar or clock; Timer Text Size on your buffs and debuffs.
 - Edit Mode: Horizontal for the classic party frames (side by side, kept in combat), and Show In Raids
   (your own group's frames stay up in a raid).
+- Options that belong to a frame are on that frame in Edit Mode, per layout: class-colored health,
+  level on party portraits, cast bar colors and time, tooltip position, red out-of-range icons.
+- Edit Mode: Show Only On Mouseover with Faded Opacity for action bars, the stance and pet bars, the
+  micro menu and the bag bar; Hide for the durability figure and vehicle seat; cast bar height.
 - Cast bar in Edit Mode: bar width, spell icon, cast time as remaining or elapsed / total.
 - Edit Mode can move error messages, target of target, focus target, loot rolls, alerts, zone
   objectives, totems and the ticket status.

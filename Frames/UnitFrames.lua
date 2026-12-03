@@ -22,6 +22,24 @@ local function ClassColorFor(unit)
     return class and (C_ClassColor and C_ClassColor.GetClassColor(class) or RAID_CLASS_COLORS[class])
 end
 
+-- which Edit Mode frame a bar belongs to (its options are kept under that name)
+local function FrameName(bar)
+    local key = bar.__bbuiFrame
+    if key == nil then
+        key = false
+        local f = bar:GetParent()
+        while f do
+            if f == PlayerFrame or f == TargetFrame or f == FocusFrame or f == PartyFrame then
+                key = f:GetName()
+                break
+            end
+            f = f:GetParent()
+        end
+        bar.__bbuiFrame = key
+    end
+    return key
+end
+
 -- Blizzard's own look back on a bar we colored
 local function RestoreHealthBar(bar)
     if not bar.__bbuiColored then return end
@@ -32,7 +50,8 @@ end
 
 local function ColorHealthBar(bar, unit)
     if not bar then return end
-    if not ns.db.classColors then return RestoreHealthBar(bar) end
+    local name = FrameName(bar)
+    if not (name and ns.GetOption(name, "classColor")) then return RestoreHealthBar(bar) end
     unit = unit or bar.unit
     local tex = bar:GetStatusBarTexture()
     if bar.__bbuiAtlas == nil then
@@ -94,23 +113,11 @@ local function Write(fs, unit, isHealth, mode)
     end
 end
 
--- How a bar's text reads: the frame's own choice in Edit Mode ("Bar Text"),
--- else the compact-text switch. "blizzard" leaves the game's wording alone.
+-- How a bar's text reads: the frame's "Bar Text" in Edit Mode. "blizzard"
+-- leaves the game's wording alone.
 local function TextMode(bar)
-    local key = bar.__bbuiFrame
-    if key == nil then
-        key = false
-        local f = bar:GetParent()
-        while f do
-            if f == PlayerFrame or f == TargetFrame or f == FocusFrame or f == PartyFrame then
-                key = f:GetName()
-                break
-            end
-            f = f:GetParent()
-        end
-        bar.__bbuiFrame = key
-    end
-    return (key and ns.GetLayoutValue(key, "barText")) or (ns.db.compactText and "both" or "blizzard")
+    local name = FrameName(bar)
+    return name and ns.GetOption(name, "barText") or "blizzard"
 end
 
 local function HookText(bar, isHealth)
@@ -187,7 +194,7 @@ end
 local function UpdatePartyLevels()
     for _, m in ipairs(ClassicPartyMembers()) do
         local unit = m.unit
-        if not ns.db.partyLevels then
+        if not ns.GetOption("PartyFrame", "levelBadge") then
             if m.__bbuiLevel then m.__bbuiLevel:Hide() end
         elseif unit and UnitExists(unit) then
             local b = LevelBadge(m)

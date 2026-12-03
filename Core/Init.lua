@@ -4,25 +4,16 @@
 -------------------------------------------------------------------------------
 local ADDON, ns = ...
 
--- Defaults are the product: everything is on at install, and the options panel
--- only exists to switch a part off.
+-- The few settings with no frame to click in Edit Mode. Everything else is an
+-- option on its frame, kept per Edit Mode layout (UI/EditModePanel.lua).
 ns.defaults = {
-    classColors   = true,  -- class-colored health on player / target / focus
-    compactText   = true,  -- "961 | 100%" health and power text
-    alwaysText    = false, -- health / power numbers always shown (off: mouseover + combat)
-    partyLevels   = true,  -- level badge on each party member's portrait
-    rangeColor    = true,  -- action button icons turn red when out of range
-    castColors    = true,  -- cast bar colored by spell type
-    castTimeBelow = true,  -- cast time centered under the bar
-    castBarAlways = false, -- empty cast bar frame stays on screen between casts
-    combinedBags  = true,  -- one bag window, sorted into sections
-    bagView       = "bags", -- "bags" = real slot order, "sections" = grouped
-    bagBarOpen    = false, -- bag bar next to the micro menu starts collapsed
-    classTheme    = true,  -- class crest as the bag window's portrait
-    nameplateFade = true,  -- nameplates you aren't targeting drop to 60%
-    nameplateWalls = true, -- nameplates behind walls fade further
-    tooltipCursor = true,  -- tooltips beside the cursor
-    tooltipCombatHide = false, -- combat: no friendly-unit / action button tooltips (Alt shows one)
+    alwaysText     = false, -- health / power numbers always shown (off: mouseover + combat)
+    combinedBags   = true,  -- one bag window, sorted into sections
+    bagView        = "bags", -- "bags" = real slot order, "sections" = grouped
+    bagBarOpen     = false, -- bag bar next to the micro menu starts collapsed
+    classTheme     = true,  -- class crest as the bag window's portrait
+    nameplateFade  = true,  -- nameplates you aren't targeting drop to 60%
+    nameplateWalls = true,  -- nameplates behind walls fade further
 }
 
 function ns.Print(msg, ...)
@@ -84,7 +75,8 @@ ev:SetScript("OnEvent", function(_, event, arg1)
         ns.db.probe = nil -- support notes: read once, then gone
         -- settings of features that were removed
         for _, k in ipairs({ "buffReminders", "buffCombat", "buffGlow", "hotIcons", "setupDone", "setupStep",
-            "layout", "layoutCheck" }) do
+            "layout", "layoutCheck", "classColors", "compactText", "partyLevels", "rangeColor", "castColors",
+            "castTimeBelow", "castBarAlways", "tooltipCursor", "tooltipCombatHide" }) do
             ns.db[k] = nil
         end
     elseif event == "PLAYER_LOGIN" then

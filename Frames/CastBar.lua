@@ -83,7 +83,7 @@ local function TintCastBar(bar)
     local kind = bar.barType
     local channel = kind == "channel" or (kind == nil and bar.channeling)
     local casting = kind == "standard" or (kind == nil and bar.casting)
-    if not ns.db.castColors or not (channel or casting) then
+    if not ns.GetOption("PlayerCastingBarFrame", "castColors") or not (channel or casting) then
         -- Blizzard's own states (interrupted, failed, uninterruptible) must
         -- never inherit our desaturation
         if tex and tex.SetDesaturated then tex:SetDesaturated(false) end
@@ -106,7 +106,7 @@ end
 -- Cast time sits centered under the bar instead of off its right end (where
 -- it ran into the target frame). Plain text, so safe to move any time.
 local function PlaceCastTime(bar)
-    if not ns.db.castTimeBelow then return end
+    if not ns.GetOption("PlayerCastingBarFrame", "castTimeBelow") then return end
     local t = bar.CastTimeText or (bar:GetName() and _G[bar:GetName() .. "CastTimeText"])
     if not t then return end
     -- the border art hangs below the bar's own frame; go under whichever is lower
@@ -190,7 +190,7 @@ end
 local function UpdateGhost()
     local bar = PlayerCastingBarFrame or CastingBarFrame
     if not bar then return end
-    if ns.db.castBarAlways then
+    if ns.GetOption("PlayerCastingBarFrame", "alwaysShow") then
         pcall(BuildGhost, bar)
         if ghost then ghost:SetShown(not bar:IsVisible()) end
     elseif ghost then
@@ -210,6 +210,13 @@ local function SetWidth(region, percent, least)
     if not region then return end
     base[region] = base[region] or region:GetWidth()
     region:SetWidth(math.max(least or 0, base[region] * percent / 100))
+end
+
+local baseHeight = {}
+local function SetHeight(region, percent)
+    if not region then return end
+    baseHeight[region] = baseHeight[region] or region:GetHeight()
+    region:SetHeight(baseHeight[region] * percent / 100)
 end
 
 local function ShowIcon(bar)
@@ -242,6 +249,10 @@ local function Resize(bar)
     SetWidth(bar, percent)
     SetWidth(bar.Text, percent)
     SetWidth(bar.BorderMask, percent, base[bar.BorderMask]) -- the mask is already wider than the bar
+    local tall = ns.GetLayoutValue(NAME, "barHeight") or 100
+    SetHeight(bar, tall)
+    SetHeight(bar.BorderMask, tall)
+    SetHeight(bar.Spark, tall)
     ShowIcon(bar)
 end
 

@@ -13,6 +13,7 @@ Frames\CastBar.lua
 Frames\Length.lua
 Frames\Parts.lua
 Frames\ActionBars.lua
+Frames\Fade.lua
 Frames\Auras.lua
 Frames\PartyRow.lua
 Bags\Bags.lua
