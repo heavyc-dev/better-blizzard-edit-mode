@@ -12,6 +12,7 @@ Frames\UnitFrames.lua
 Frames\CastBar.lua
 Frames\Length.lua
 Frames\Parts.lua
+Frames\ActionBars.lua
 Bags\Bags.lua
 World\Nameplates.lua
 UI\Tooltips.lua

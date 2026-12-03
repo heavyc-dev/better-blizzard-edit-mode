@@ -48,6 +48,8 @@ belong to the layout you are editing.
 - **Bar Text** (player, target, focus, party): value, percent, both, none, or Blizzard's own wording.
 - **Hide Name**, **Hide Level** (player, target, focus), and on your own frame **Hide Resting Icon** and
   **Hide Portrait Damage Numbers**.
+- On each action bar: **Hide Macro Names**, **Hide Keybind Text**, **Show Only On Mouseover**, and on
+  Action Bar 1 **Hide Gryphons**.
 
 ## Setup
 

@@ -22,6 +22,10 @@ ns.sections = {
           "A small level circle on each party member's portrait, colored by how their level compares to yours.",
           "RefreshFrames" },
     } },
+    { title = "Action bars", items = {
+        { "rangeColor", "Red icon when out of range",
+          "A button's whole icon turns red when your target is too far away, instead of only its keybind text." },
+    } },
     { title = "Cast bar", items = {
         { "castColors", "Color by spell type",
           "Heals green, channels blue, damage orange, everything else gold, on Blizzard's own bar art. Failed and uninterruptible casts keep their usual colors.",

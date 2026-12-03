@@ -38,6 +38,15 @@ local OPTIONS = {
     PartyFrame  = { BAR_TEXT },
 }
 
+-- every action bar; Action Bar 1 also has the gryphons
+local function Check(key, label, can)
+    return { key = key, label = label, kind = "check", apply = "RefreshActionBars", can = can }
+end
+for name in pairs(ns.actionBars) do
+    OPTIONS[name] = { Check("hideMacroNames", "Hide Macro Names"), Check("hideKeybinds", "Hide Keybind Text"),
+                      Check("fadeOut", "Show Only On Mouseover"), Check("hideGryphons", "Hide Gryphons", "HasGryphons") }
+end
+
 local function LayoutName()
     local mgr = EditModeManagerFrame
     local ok, info = pcall(function() return mgr:GetActiveLayoutInfo() end)

@@ -30,7 +30,15 @@ local function Describe(obj, key)
     return table.concat(parts, " ")
 end
 
-local function Walk(obj, key, depth, out, seen)
+local Walk
+
+-- some of the game's objects refuse to be looked at: note it and carry on
+local function Visit(obj, key, depth, out, seen)
+    local ok, err = pcall(Walk, obj, key, depth, out, seen)
+    if not ok then out[#out + 1] = ("  "):rep(depth) .. key .. " !" .. tostring(err):sub(1, 80) end
+end
+
+function Walk(obj, key, depth, out, seen)
     if #out >= MAX_LINES or seen[obj] then return end
     seen[obj] = true
     local ok, line = pcall(Describe, obj, key)
@@ -46,13 +54,13 @@ local function Walk(obj, key, depth, out, seen)
     table.sort(keyed)
     for _, k in ipairs(keyed) do
         local v = obj[k]
-        if v.GetParent and v:GetParent() == obj then Walk(v, k, depth + 1, out, seen) end
+        if v.GetParent and v:GetParent() == obj then Visit(v, k, depth + 1, out, seen) end
     end
     if obj.GetRegions then
-        for _, r in ipairs({ obj:GetRegions() }) do Walk(r, "(region)", depth + 1, out, seen) end
+        for _, r in ipairs({ obj:GetRegions() }) do Visit(r, "(region)", depth + 1, out, seen) end
     end
     if obj.GetChildren then
-        for _, c in ipairs({ obj:GetChildren() }) do Walk(c, "(child)", depth + 1, out, seen) end
+        for _, c in ipairs({ obj:GetChildren() }) do Visit(c, "(child)", depth + 1, out, seen) end
     end
 end
 
@@ -81,7 +89,7 @@ function ns.Probe()
     for _, name in ipairs({ "PartyFrame", "PlayerCastingBarFrame", "TargetFrameSpellBar", "MainActionBar",
         "ActionButton1", "MinimapCluster", "BuffFrame", "FocusFrame" }) do
         local f = _G[name]
-        if f then Walk(f, name, 0, out, {}) else out[#out + 1] = name .. ": not found" end
+        if f then Visit(f, name, 0, out, {}) else out[#out + 1] = name .. ": not found" end
     end
     ns.db.probe = out
     ns.Print("Probe saved (%d lines). /reload so it can be read.", #out)

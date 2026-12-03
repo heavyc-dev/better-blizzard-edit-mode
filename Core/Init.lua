@@ -11,6 +11,7 @@ ns.defaults = {
     compactText   = true,  -- "961 | 100%" health and power text
     alwaysText    = false, -- health / power numbers always shown (off: mouseover + combat)
     partyLevels   = true,  -- level badge on each party member's portrait
+    rangeColor    = true,  -- action button icons turn red when out of range
     castColors    = true,  -- cast bar colored by spell type
     castTimeBelow = true,  -- cast time centered under the bar
     castBarAlways = false, -- empty cast bar frame stays on screen between casts
@@ -110,7 +111,9 @@ SlashCmdList.BETTERBLIZZARDUI = function(msg)
     if cmd == "setup" then
         ns.ShowSetup()
     elseif cmd == "probe" then
-        ns.Probe()
+        -- say what went wrong rather than leaving the command sitting in the chat box
+        local ok, err = pcall(ns.Probe)
+        if not ok then ns.Print("Probe failed: %s", tostring(err)) end
     else
         ns.OpenOptions()
     end

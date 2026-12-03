@@ -15,7 +15,8 @@ local LEFT, TOP = 24, -64
 local PAGES = {
     { title = "Unit frames", intro = "Your own, your target's and your party's frames.",
       sections = { "Unit frames" } },
-    { title = "Cast bar and bags", sections = { "Cast bar", "Bags" } },
+    { title = "Bars and bags", intro = "Each action bar has more options of its own in Edit Mode.",
+      sections = { "Action bars", "Cast bar", "Bags" } },
     { title = "Nameplates and tooltips", sections = { "Nameplates", "Tooltips" } },
 }
 
