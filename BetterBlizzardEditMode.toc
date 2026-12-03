@@ -3,7 +3,8 @@
 ## Notes: More options in Edit Mode for Blizzard's own frames: longer bars and hideable parts on unit frames, horizontal party frames, action bar, cast bar, minimap and tooltip options, and moving the frames Edit Mode leaves out. Saved by Edit Mode's own Save button.
 ## Author: Heavy C Dev
 ## X-License: MIT
-## Version: 0.1.0
+## Version: @project-version@
+## X-Curse-Project-ID: 1849905
 ## SavedVariables: BetterBlizzardEditModeDB
 
 Core\Init.lua
