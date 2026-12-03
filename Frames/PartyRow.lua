@@ -66,6 +66,60 @@ local function Arm(on, members, w, gap, centered, anchor, relPoint, x, y)
     keeper:SetAttribute("y", y)
 end
 
+-------------------------------------------------------------------------------
+--  "Show In Raids": Blizzard hides the classic party frames once the group is
+--  a raid. With this ticked, your own subgroup's frames stay up. The game's
+--  unit watch does the showing (it may, in combat too, a moment after Blizzard
+--  hides them on a roster change); Blizzard's own code is left as it is.
+--  Blizzard stops filling the frames in while it thinks they are hidden, so
+--  name, portrait and bar values are set here on roster changes; the bars
+--  keep themselves current after that. Not used with raid-style party frames.
+-------------------------------------------------------------------------------
+local watched = {}
+
+local function Unit(f)
+    return f.unitToken or ("party" .. (f.layoutIndex or f:GetID() or 1))
+end
+
+local function ForceInRaid()
+    if not (ns.GetLayoutValue("PartyFrame", "showInRaid") and IsInRaid()) then return false end
+    local emf = EditModeManagerFrame
+    return not (emf and emf.UseRaidStylePartyFrames and emf:UseRaidStylePartyFrames())
+end
+
+-- out of combat only (called from Layout)
+local function Watch(members)
+    local on = ForceInRaid()
+    for _, f in ipairs(members) do
+        if on and not watched[f] then
+            watched[f] = true
+            RegisterUnitWatch(f)
+        elseif not on and watched[f] then
+            watched[f] = nil
+            UnregisterUnitWatch(f)
+            if IsInRaid() or not UnitExists(Unit(f)) then f:Hide() end -- back to how Blizzard has it
+        end
+    end
+    return on
+end
+
+local function Fill(f)
+    local unit = Unit(f)
+    if not UnitExists(unit) then return end
+    if f.Portrait then SetPortraitTexture(f.Portrait, unit) end
+    if f.Name then f.Name:SetText(GetUnitName(unit, false)) end
+    local health = f.HealthBarContainer and f.HealthBarContainer.HealthBar
+    if health then
+        health:SetMinMaxValues(0, UnitHealthMax(unit))
+        health:SetValue(UnitHealth(unit))
+    end
+    if f.ManaBar then
+        local kind = UnitPowerType(unit)
+        f.ManaBar:SetMinMaxValues(0, UnitPowerMax(unit, kind))
+        f.ManaBar:SetValue(UnitPower(unit, kind))
+    end
+end
+
 local stacked = {} -- member -> the anchors Blizzard last gave it
 local placing = false
 
@@ -78,7 +132,8 @@ local function Layout()
     end
     local members = ns.ClassicPartyMembers()
     local on = ns.GetLayoutValue("PartyFrame", "horizontal") and true or false
-    if not on then
+    local forced = Watch(members)
+    if not on and not forced then
         -- back into Blizzard's column, exactly where it had each one
         for _, f in ipairs(members) do
             local points = stacked[f]
@@ -93,7 +148,9 @@ local function Layout()
     end
     local shown = {}
     for _, f in ipairs(members) do
-        if f:IsShown() then shown[#shown + 1] = f end
+        -- kept up in a raid: the game shows it a moment after this runs
+        if f:IsShown() or (forced and UnitExists(Unit(f))) then shown[#shown + 1] = f end
+        if forced then pcall(Fill, f) end
     end
     if #shown == 0 then return end
 
@@ -121,9 +178,17 @@ local function Layout()
             stacked[f] = points
         end
         f:ClearAllPoints()
-        f:SetPoint("TOPLEFT", anchor, relPoint, ax + start + (i - 1) * (w + gap), ay)
+        if on then
+            f:SetPoint("TOPLEFT", anchor, relPoint, ax + start + (i - 1) * (w + gap), ay)
+        else -- kept up in a raid, where Blizzard no longer stacks them: our own column
+            f:SetPoint("TOPLEFT", anchor, relPoint, ax + (centered and -w / 2 or 0), ay - (i - 1) * (f:GetHeight() + 10))
+        end
     end
     placing = false
+    if not on then
+        pcall(Arm, false)
+        return
+    end
     -- the same row, for the secure handler to restore during a fight: the shown
     -- ones in order, then the rest (someone who joins mid-fight)
     local list, seen = {}, {}

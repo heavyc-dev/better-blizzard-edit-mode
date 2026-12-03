@@ -49,6 +49,8 @@ belong to the layout you are editing.
 - **Hide Name**, **Hide Level** (player, target, focus), and on your own frame **Hide Resting Icon** and
   **Hide Portrait Damage Numbers**.
 - **Bar Length** on the classic party frames too (one value for all four).
+- **Show In Raids** on the classic party frames: your own group's frames stay up when the group is a
+  raid.
 - **Horizontal** on the classic party frames: the members side by side instead of in a column, kept
   that way in combat.
 - On the minimap: hide the zone name, tracking button, zoom buttons, calendar or clock.

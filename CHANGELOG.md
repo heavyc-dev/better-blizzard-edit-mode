@@ -20,7 +20,8 @@ First version, started from the frame features of Ironbark UI.
   the gryphons. Button icons turn red when out of range.
 - Edit Mode: Bar Length on the classic party frames; hide the minimap's zone name, tracking button,
   zoom buttons, calendar or clock; Timer Text Size on your buffs and debuffs.
-- Edit Mode: Horizontal for the classic party frames (side by side, kept in combat).
+- Edit Mode: Horizontal for the classic party frames (side by side, kept in combat), and Show In Raids
+  (your own group's frames stay up in a raid).
 - Cast bar in Edit Mode: bar width, spell icon, cast time as remaining or elapsed / total.
 - Edit Mode can move error messages, target of target, focus target, loot rolls, alerts, zone
   objectives, totems and the ticket status.

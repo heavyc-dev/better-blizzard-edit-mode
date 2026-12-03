@@ -36,6 +36,7 @@ local OPTIONS = {
     TargetFrame = { BAR_LENGTH, BAR_TEXT, Hide("hideName", "Hide Name"), Hide("hideLevel", "Hide Level") },
     FocusFrame  = { BAR_LENGTH, BAR_TEXT, Hide("hideName", "Hide Name"), Hide("hideLevel", "Hide Level") },
     PartyFrame  = { { key = "horizontal", label = "Horizontal", kind = "check", apply = "RefreshPartyRow" },
+                    { key = "showInRaid", label = "Show In Raids", kind = "check", apply = "RefreshPartyRow" },
                     BAR_LENGTH, BAR_TEXT },
     MinimapCluster = { Hide("hideZoneText", "Hide Zone Name"), Hide("hideTracking", "Hide Tracking Button"),
                        Hide("hideZoom", "Hide Zoom Buttons"), Hide("hideCalendar", "Hide Calendar"),
