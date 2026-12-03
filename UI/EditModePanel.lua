@@ -357,6 +357,8 @@ StaticPopupDialogs["BETTERBLIZZARDUI_UNSAVED"] = {
     timeout = 0, whileDead = true, hideOnEscape = true, preferredIndex = 3,
 }
 
+local blizzardDirty, dirtyAtExit = false, false -- does Blizzard hold unsaved changes of its own?
+
 local function Hook()
     local dialog, mgr = EditModeSystemSettingsDialog, EditModeManagerFrame
     if not (dialog and mgr) or holder then return end
@@ -379,21 +381,36 @@ local function Hook()
         end, ns)
     end
     for method, fn in pairs({
-        RevertAllChanges = function() Discard() end,
+        -- the Revert All button. (Blizzard also runs this every time Edit Mode
+        -- closes, by which point it has marked Edit Mode inactive: that case is
+        -- the OnHide below.)
+        RevertAllChanges = function(self)
+            if self.editModeActive ~= false then Discard() end
+        end,
         RevertSystemChanges = function(_, systemFrame)
             local name = systemFrame and systemFrame.GetName and systemFrame:GetName()
             if name then Discard(name) end
         end,
-        SetHasActiveChanges = LightButtons, -- Blizzard just set the buttons for its own changes
+        -- Blizzard just set the buttons for its own changes: note whether it
+        -- has any (and whether it still had some as Edit Mode closed), then
+        -- light them again for ours
+        SetHasActiveChanges = function(self, has)
+            if not has and blizzardDirty and self.editModeActive == false then dirtyAtExit = true end
+            blizzardDirty = has and true or false
+            LightButtons()
+        end,
     }) do
         if type(mgr[method]) == "function" then hooksecurefunc(mgr, method, fn) end
     end
-    -- Left Edit Mode with changes of ours still unsaved. Blizzard only asks
-    -- about its own changes, and when it does ask, its answers have already
-    -- reached us (Save through the saved event, discard through Revert All).
-    -- So anything still held here is ours alone and nobody has asked: ask.
+    -- Left Edit Mode with changes of ours still unsaved. If Blizzard had
+    -- unsaved changes of its own it has already asked, and the answer was not
+    -- "save" (that would have saved ours too): put ours back as well. If it
+    -- had none, nobody has asked: ask.
     mgr:HookScript("OnHide", function()
-        if next(pending) then StaticPopup_Show("BETTERBLIZZARDUI_UNSAVED") end
+        local asked = blizzardDirty or dirtyAtExit
+        blizzardDirty, dirtyAtExit = false, false
+        if not next(pending) then return end
+        if asked then Discard() else StaticPopup_Show("BETTERBLIZZARDUI_UNSAVED") end
     end)
     -- back in Edit Mode with the question still up: the changes are simply
     -- still unsaved, as they were
