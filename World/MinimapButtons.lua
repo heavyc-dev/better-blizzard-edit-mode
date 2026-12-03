@@ -1,5 +1,5 @@
 -------------------------------------------------------------------------------
---  Better Blizzard UI - addon minimap buttons tucked into one button
+--  Better Edit Mode - addon minimap buttons tucked into one button
 --  ("Collect Addon Buttons" on the minimap in Edit Mode, per layout)
 --
 --  Addon minimap buttons (LibDBIcon ones like Leatrix, Questie, TrainerSpells,
@@ -16,7 +16,7 @@ local SIZE, GAP, PER_ROW = 31, 2, 6
 local BLIZZARD_PREFIX = {
     "MiniMap", "Minimap", "GameTimeFrame", "TimeManager", "QueueStatus",
     "AddonCompartment", "ExpansionLandingPage", "GarrisonLandingPage", "MinimapCluster",
-    "BetterBlizzardUIMinimapToggle",
+    "BetterEditModeMinimapToggle",
 }
 
 local collected, order = {}, {}
@@ -43,12 +43,12 @@ end
 local function Place(btn, i)
     local col = (i - 1) % PER_ROW
     local row = math.floor((i - 1) / PER_ROW)
-    btn.__bbuiSetting = true
+    btn.__bemSetting = true
     btn:SetParent(flyout)
     btn:ClearAllPoints()
     -- first row level with the gear button, filling leftward; more rows stack upward
     btn:SetPoint("BOTTOMRIGHT", flyout, "BOTTOMRIGHT", -col * (SIZE + GAP), row * (SIZE + GAP))
-    btn.__bbuiSetting = nil
+    btn.__bemSetting = nil
     btn:SetAlpha(1)
 end
 
@@ -74,7 +74,7 @@ local function Collect(btn)
     order[#order + 1] = btn
     -- addons re-anchor their buttons around the minimap now and then; keep ours
     hooksecurefunc(btn, "SetPoint", function(self)
-        if self.__bbuiSetting or not ns.GetOption("MinimapCluster", "collectButtons") then return end
+        if self.__bemSetting or not ns.GetOption("MinimapCluster", "collectButtons") then return end
         C_Timer.After(0, Layout)
     end)
     -- re-pack when an addon shows or hides its own button
@@ -103,7 +103,7 @@ end
 -------------------------------------------------------------------------------
 local function Build()
     if flyout then return end
-    flyout = CreateFrame("Frame", "BetterBlizzardUIMinimapFlyout", UIParent)
+    flyout = CreateFrame("Frame", "BetterEditModeMinimapFlyout", UIParent)
     flyout:SetFrameStrata("MEDIUM")
     flyout:Hide()
     -- slides out of the gear button's left side + fades in
@@ -131,7 +131,7 @@ local function Build()
     flyout.Home = Home
 
     -- the one button: styled like a stock minimap button
-    toggle = CreateFrame("Button", "BetterBlizzardUIMinimapToggle", Minimap)
+    toggle = CreateFrame("Button", "BetterEditModeMinimapToggle", Minimap)
     toggle:SetSize(SIZE, SIZE)
     toggle:SetFrameStrata("MEDIUM")
     toggle:SetFrameLevel(Minimap:GetFrameLevel() + 8)

@@ -1,5 +1,5 @@
 -------------------------------------------------------------------------------
---  Better Blizzard UI - hiding parts of the unit frames and the minimap
+--  Better Edit Mode - hiding parts of the unit frames and the minimap
 --
 --  From Edit Mode, per frame and per layout:
 --    * hide the name, level, PvP icon, leader icon, group number, the resting
@@ -107,8 +107,8 @@ function ns.RefreshParts()
                 for _, ref in ipairs(refs) do
                     local part = Part(frame, ref)
                     -- only touch a part we have hidden or are hiding
-                    if part and (hide or part.__bbuiHidden) then
-                        part.__bbuiHidden = hide or nil
+                    if part and (hide or part.__bemHidden) then
+                        part.__bemHidden = hide or nil
                         part:SetAlpha(hide and 0 or 1)
                         -- an invisible button shouldn't still catch clicks
                         if part.EnableMouse and not (part.IsProtected and part:IsProtected()) then
@@ -124,8 +124,8 @@ function ns.RefreshParts()
         for _, frame in ipairs(Frames(name)) do
             for _, ref in ipairs(refs) do
                 local text = Part(frame, ref)
-                if text and text.SetTextScale and (scale ~= 1 or text.__bbuiScaled) then
-                    text.__bbuiScaled = scale ~= 1 or nil
+                if text and text.SetTextScale and (scale ~= 1 or text.__bemScaled) then
+                    text.__bemScaled = scale ~= 1 or nil
                     text:SetTextScale(scale)
                 end
             end

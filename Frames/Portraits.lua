@@ -1,5 +1,5 @@
 -------------------------------------------------------------------------------
---  Better Blizzard UI - class icon portraits
+--  Better Edit Mode - class icon portraits
 --
 --  "Class Icon Portrait" on a unit frame in Edit Mode (per layout): players
 --  show their class's icon in the portrait ring instead of their face, from
@@ -30,9 +30,9 @@ local function Apply(frame)
     if coords then
         portrait:SetTexture(CIRCLES)
         portrait:SetTexCoord(coords[1], coords[2], coords[3], coords[4])
-        portrait.__bbuiClass = true
-    elseif portrait.__bbuiClass then
-        portrait.__bbuiClass = nil
+        portrait.__bemClass = true
+    elseif portrait.__bemClass then
+        portrait.__bemClass = nil
         portrait:SetTexCoord(0, 1, 0, 1)
         SetPortraitTexture(portrait, unit)
     end

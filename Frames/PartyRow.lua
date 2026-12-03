@@ -1,5 +1,5 @@
 -------------------------------------------------------------------------------
---  Better Blizzard UI - the classic party frames side by side
+--  Better Edit Mode - the classic party frames side by side
 --
 --  Blizzard stacks the classic (portrait) party frames in a column; only its
 --  raid-style frames can go horizontal. With "Horizontal" ticked for the party
@@ -48,7 +48,7 @@ local function Arm(on, members, w, gap, fx, anchor, relPoint, x, y)
     if not RegisterStateDriver then return end
     if not keeper then
         if not on then return end
-        keeper = CreateFrame("Frame", "BetterBlizzardUIPartyRow", UIParent, "SecureHandlerStateTemplate")
+        keeper = CreateFrame("Frame", "BetterEditModePartyRow", UIParent, "SecureHandlerStateTemplate")
         for i = 1, 4 do
             keeper:SetAttribute("_onstate-row" .. i, ROW_SNIPPET)
             RegisterStateDriver(keeper, "row" .. i, ("[@party%d,noexists] 0; [@party%d,dead] 1; 2"):format(i, i))

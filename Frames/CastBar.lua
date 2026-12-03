@@ -1,5 +1,5 @@
 -------------------------------------------------------------------------------
---  Better Blizzard UI - the player cast bar
+--  Better Edit Mode - the player cast bar
 --
 --    * colored by spell type on Blizzard's own fill: heals green, channels
 --      blue, damage orange, utility gold. Failed, interrupted and
@@ -119,8 +119,8 @@ local function PlaceCastTime(bar)
     -- a bit smaller than Blizzard's: 80% of its own size, same font + outline
     local font, size, flags = t:GetFont()
     if font and size then
-        t.__bbuiBaseSize = t.__bbuiBaseSize or size
-        local want = t.__bbuiBaseSize * 0.8
+        t.__bemBaseSize = t.__bemBaseSize or size
+        local want = t.__bemBaseSize * 0.8
         if math.abs(size - want) > 0.1 then t:SetFont(font, want, flags) end
     end
     local p, rel, _, _, y = t:GetPoint(1)
@@ -223,8 +223,8 @@ local function ShowIcon(bar)
     local icon = bar.Icon
     if not icon then return end
     if not ns.GetLayoutValue(NAME, "showIcon") then
-        if icon.__bbuiShown then
-            icon.__bbuiShown = nil
+        if icon.__bemShown then
+            icon.__bemShown = nil
             icon:Hide()
         end
         return
@@ -232,7 +232,7 @@ local function ShowIcon(bar)
     local _, _, texture = UnitCastingInfo("player")
     if not texture then _, _, texture = UnitChannelInfo("player") end
     if texture then icon:SetTexture(texture) end
-    icon.__bbuiShown = true
+    icon.__bemShown = true
     icon:Show()
 end
 
@@ -258,8 +258,8 @@ end
 
 local function HookCastBar()
     local bar = PlayerCastingBarFrame or CastingBarFrame
-    if not bar or bar.__bbuiTint then return end
-    bar.__bbuiTint = true
+    if not bar or bar.__bemTint then return end
+    bar.__bemTint = true
     bar:HookScript("OnShow", UpdateGhost)
     bar:HookScript("OnHide", UpdateGhost)
     bar:HookScript("OnEvent", function(self)

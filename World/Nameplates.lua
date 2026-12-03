@@ -1,5 +1,5 @@
 -------------------------------------------------------------------------------
---  Better Blizzard UI - nameplates: the settings Blizzard's own nameplates
+--  Better Edit Mode - nameplates: the settings Blizzard's own nameplates
 --  have but its options panel doesn't show.
 --
 --    * fade: plates you are not targeting drop to 60% opacity

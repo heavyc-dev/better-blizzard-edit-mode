@@ -1,5 +1,5 @@
 -------------------------------------------------------------------------------
---  Better Blizzard UI - /bbui probe
+--  Better Edit Mode - /bem probe
 --  Support tool: writes how this client builds the player frame, the target
 --  frame and Edit Mode's settings box (every part's name, size, anchors and
 --  art) into the saved settings, readable from the SavedVariables file after a

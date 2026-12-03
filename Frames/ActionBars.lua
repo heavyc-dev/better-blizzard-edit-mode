@@ -1,5 +1,5 @@
 -------------------------------------------------------------------------------
---  Better Blizzard UI - action bar buttons
+--  Better Edit Mode - action bar buttons
 --
 --  Per bar, from Edit Mode (kept per layout, see EditModePanel.lua):
 --    * hide macro names / hide keybind text on its buttons, keybind text size
@@ -39,12 +39,12 @@ local function RangeTint(btn, checksRange, inRange)
     if not btn or isSecret(checksRange) or isSecret(inRange) then return end
     local icon = btn.icon or btn.Icon
     if not icon then return end
-    local on = btn.__bbuiBar and ns.GetOption(btn.__bbuiBar, "rangeColor")
+    local on = btn.__bemBar and ns.GetOption(btn.__bemBar, "rangeColor")
     if on and checksRange and inRange == false then
-        btn.__bbuiOutOfRange = true
+        btn.__bemOutOfRange = true
         icon:SetVertexColor(RED[1], RED[2], RED[3])
-    elseif btn.__bbuiOutOfRange then
-        btn.__bbuiOutOfRange = nil
+    elseif btn.__bemOutOfRange then
+        btn.__bemOutOfRange = nil
         -- back in range: let Blizzard put its own usable / out-of-mana color back
         if btn.UpdateUsable then btn:UpdateUsable() else icon:SetVertexColor(1, 1, 1) end
     end
@@ -52,7 +52,7 @@ end
 
 -- Blizzard re-colors the icon for usable / mana changes; keep it red while out of range
 local function KeepRed(btn)
-    if btn and btn.__bbuiOutOfRange then
+    if btn and btn.__bemOutOfRange then
         local icon = btn.icon or btn.Icon
         if icon then icon:SetVertexColor(RED[1], RED[2], RED[3]) end
     end
@@ -93,8 +93,8 @@ ns.OnLogin(function()
     for name, prefix in pairs(BARS) do
         if _G[name] then
             for _, b in ipairs(Buttons(prefix)) do
-                if not b.__bbuiBar then
-                    b.__bbuiBar = name
+                if not b.__bemBar then
+                    b.__bemBar = name
                     if type(b.UpdateRangeIndicator) == "function" then hooksecurefunc(b, "UpdateRangeIndicator", RangeTint) end
                     if type(b.UpdateUsable) == "function" then hooksecurefunc(b, "UpdateUsable", KeepRed) end
                 end

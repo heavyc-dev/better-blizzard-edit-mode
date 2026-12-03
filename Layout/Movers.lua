@@ -1,5 +1,5 @@
 -------------------------------------------------------------------------------
---  Better Blizzard UI - moving what Edit Mode can't
+--  Better Edit Mode - moving what Edit Mode can't
 --
 --  A few of Blizzard's frames have no place in Edit Mode. While Edit Mode is
 --  open each of them gets a blue box like Edit Mode's own: drag it to move

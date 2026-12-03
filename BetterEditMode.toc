@@ -1,10 +1,10 @@
 ## Interface: 16001
-## Title: Better Blizzard UI
+## Title: Better Edit Mode
 ## Notes: More options for Blizzard's own UI, mostly inside Edit Mode: longer bars and hideable parts on your frames, horizontal party frames, action bar and cast bar options, and moving the frames Edit Mode leaves out. Looks stock.
 ## Author: Heavy C Dev
 ## X-License: MIT
 ## Version: 0.1.0
-## SavedVariables: BetterBlizzardUIDB
+## SavedVariables: BetterEditModeDB
 
 Core\Init.lua
 Core\Probe.lua
