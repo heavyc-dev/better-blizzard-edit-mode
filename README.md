@@ -15,12 +15,6 @@ It works the moment it is installed, and a short setup window gets it the way yo
 - That text shows on mouseover and in combat (or always, as an option).
 - A level circle on each party member's portrait, colored by how their level compares to yours.
 
-**Party and raid frames**
-
-- Reminder icons on your own, party and raid frames for buffs you can cast that they are missing, and
-  for debuffs you can remove. Click an icon to cast it on that player. They stay clickable in combat.
-- Your heal-over-time spells and shields under your own and each party member's frame, with a timer.
-
 **Cast bar**
 
 - Colored by spell type on Blizzard's own bar art: heals green, channels blue, damage orange, everything

@@ -1,6 +1,6 @@
 ## Interface: 16001
 ## Title: Better Blizzard UI
-## Notes: The default UI, a little better: unit frame polish, clickable buff reminders on party and raid frames, a cast bar colored by spell type, one bag window, nameplate fading and tooltips at the cursor. Looks stock.
+## Notes: The default UI, a little better: the options Blizzard left out. Longer bars on your frames from Edit Mode, layouts to pick from, unit frame and cast bar polish, one bag window, nameplate fading and tooltips at the cursor. Looks stock.
 ## Author: Heavy C Dev
 ## X-License: MIT
 ## Version: 0.1.0
@@ -9,7 +9,6 @@
 Core\Init.lua
 Core\Probe.lua
 Frames\UnitFrames.lua
-Frames\Buffs.lua
 Frames\CastBar.lua
 Frames\Length.lua
 Bags\Bags.lua

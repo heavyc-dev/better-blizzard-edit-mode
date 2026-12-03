@@ -117,7 +117,6 @@ local function ClassicPartyMembers()
     end)
     return list
 end
-ns.ClassicPartyMembers = ClassicPartyMembers
 
 -------------------------------------------------------------------------------
 --  Level badge on each teammate's portrait: a dark circle with a gold rim at

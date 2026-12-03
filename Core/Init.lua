@@ -11,10 +11,6 @@ ns.defaults = {
     compactText   = true,  -- "961 | 100%" health and power text
     alwaysText    = false, -- health / power numbers always shown (off: mouseover + combat)
     partyLevels   = true,  -- level badge on each party member's portrait
-    buffReminders = true,  -- icons for your missing buffs and removable debuffs; click to cast
-    buffCombat    = true,  -- ...kept up (and clickable) in combat
-    buffGlow      = true,  -- pulsing glow on those icons
-    hotIcons      = true,  -- your HoTs and shields under your own and party frames
     castColors    = true,  -- cast bar colored by spell type
     castTimeBelow = true,  -- cast time centered under the bar
     castBarAlways = false, -- empty cast bar frame stays on screen between casts
@@ -85,6 +81,8 @@ ev:SetScript("OnEvent", function(_, event, arg1)
         if type(ns.db.cvars) ~= "table" then ns.db.cvars = {} end
         if type(ns.db.layoutValues) ~= "table" then ns.db.layoutValues = {} end
         ns.db.probe = nil -- support notes: read once, then gone
+        -- settings of features that were removed
+        for _, k in ipairs({ "buffReminders", "buffCombat", "buffGlow", "hotIcons" }) do ns.db[k] = nil end
     elseif event == "PLAYER_LOGIN" then
         for _, fn in ipairs(initCallbacks) do
             local ok, err = pcall(fn)
@@ -104,15 +102,12 @@ end)
 -------------------------------------------------------------------------------
 --  /bbui             options
 --  /bbui setup       the setup window (layout, then what you want on)
---  /bbui buffs test  preview every buff reminder icon
 --  /bbui probe       support: notes on this client's frames, saved on /reload
 -------------------------------------------------------------------------------
 SLASH_BETTERBLIZZARDUI1 = "/bbui"
 SlashCmdList.BETTERBLIZZARDUI = function(msg)
     local cmd, arg = (msg or ""):lower():match("^%s*(%S*)%s*(.-)%s*$")
-    if cmd == "buffs" and arg == "test" then
-        if ns.ToggleBuffTest then ns.ToggleBuffTest() end
-    elseif cmd == "setup" then
+    if cmd == "setup" then
         ns.ShowSetup()
     elseif cmd == "probe" then
         ns.Probe()
