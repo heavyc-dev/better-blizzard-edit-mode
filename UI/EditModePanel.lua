@@ -351,15 +351,21 @@ end
 StaticPopupDialogs["BETTERBLIZZARDUI_UNSAVED"] = {
     text = HUD_EDIT_MODE_UNSAVED_CHANGES_EXIT_DIALOG_TITLE or "You have unsaved changes. Do you want to save them?",
     button1 = HUD_EDIT_MODE_SAVE_AND_EXIT or "Save and Exit",
-    button3 = HUD_EDIT_MODE_EXIT or "Exit", -- drawn between the other two
-    button2 = CANCEL or "Cancel",
+    -- drawn left to right as 1, 2, 3: Blizzard's order
+    button2 = HUD_EDIT_MODE_EXIT or "Exit",
+    button3 = CANCEL or "Cancel",
     OnAccept = function()
         Commit()
         ApplyAll()
     end,
-    OnAlt = function() Discard() end,
-    OnCancel = function()
-        ns.Print("Your changes are still unsaved. Open Edit Mode to save them or carry on.")
+    OnCancel = function() Discard() end, -- the second button
+    noCancelOnEscape = true, -- Escape must not count as the second button (Exit)
+    -- closed with the changes still held (Cancel, or Escape) and Edit Mode not
+    -- open again: say where they stand
+    OnHide = function()
+        if next(pending) and not Editing() then
+            ns.Print("Your changes are still unsaved. Open Edit Mode to save them or carry on.")
+        end
     end,
     timeout = 0, whileDead = true, hideOnEscape = true, preferredIndex = 3,
 }
