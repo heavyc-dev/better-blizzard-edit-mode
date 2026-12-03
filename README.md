@@ -40,8 +40,8 @@ changes are put back when you switch it off.
 
 ## More options in Edit Mode
 
-Click a unit frame in Edit Mode and more options appear under Blizzard's own settings for it. They
-belong to the layout you are editing.
+Click a frame in Edit Mode and more options appear in its settings box, under Blizzard's own. They
+belong to the layout you are editing, and Edit Mode's own Save and Revert buttons save and revert them.
 
 - **Bar Length** (player, target, focus): longer health and power bars without a taller frame, on
   Blizzard's own frame art.
