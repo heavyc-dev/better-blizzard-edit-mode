@@ -24,6 +24,7 @@ local TARGET_PARTS = {
     hideLevel  = { TM("LevelText"), TM("LevelBackgroundCircle") },
     hidePvP    = { T("PvpIcon"), T("PrestigePortrait"), T("PrestigeBadge") },
     hideLeader = { T("LeaderIcon"), T("GuideIcon") },
+    hideGlow   = { { "TargetFrameContainer", "Flash" } }, -- the combat flash around the frame
 }
 
 -- frame -> option key -> the parts it hides: a global name, a key path from
@@ -38,6 +39,8 @@ local PARTS = {
         hidePvP    = { P("PVPIcon"), PM("PvpBackgroundIcon"), P("PrestigePortrait"), P("PrestigeBadge"), P("PvpTimerText") },
         hideLeader = { P("LeaderIcon"), P("GuideIcon") },
         hideGroup  = { P("GroupIndicator") },
+        -- the rested glow and the combat flash around the frame
+        hideGlow   = { PM("StatusTexture"), { "PlayerFrameContainer", "FrameFlash" } },
     },
     TargetFrame = TARGET_PARTS,
     FocusFrame = TARGET_PARTS, -- the focus frame is built like the target frame
@@ -109,6 +112,14 @@ function ns.RefreshParts()
                     -- only touch a part we have hidden or are hiding
                     if part and (hide or part.__bbemHidden) then
                         part.__bbemHidden = hide or nil
+                        -- Blizzard fades some of these itself (the glows pulse):
+                        -- keep a hidden one hidden
+                        if hide and not part.__bbemGuard then
+                            part.__bbemGuard = true
+                            hooksecurefunc(part, "SetAlpha", function(self, alpha)
+                                if self.__bbemHidden and alpha ~= 0 then self:SetAlpha(0) end
+                            end)
+                        end
                         part:SetAlpha(hide and 0 or 1)
                         -- an invisible button shouldn't still catch clicks
                         if part.EnableMouse and not (part.IsProtected and part:IsProtected()) then

@@ -41,15 +41,15 @@ end
 local OPTIONS = {
     PlayerFrame = { BAR_LENGTH, BAR_TEXT, CLASS_COLOR, CLASS_PORTRAIT, NAME_SIZE,
                     Hide("hideName", "Hide Name"), Hide("hideLevel", "Hide Level"),
-                    Hide("hidePvP", "Hide PvP Icon"), Hide("hideLeader", "Hide Leader Icon"),
+                    Hide("hidePvP", "Hide PvP Icon"), Hide("hideLeader", "Hide Leader Icon"), Hide("hideGlow", "Hide Glow"),
                     Hide("hideGroup", "Hide Group Number"),
                     Hide("hideRest", "Hide Resting Icon"), Hide("hideHits", "Hide Portrait Damage Numbers") },
     TargetFrame = { BAR_LENGTH, BAR_TEXT, CLASS_COLOR, CLASS_PORTRAIT, NAME_SIZE,
                     Hide("hideName", "Hide Name"), Hide("hideLevel", "Hide Level"),
-                    Hide("hidePvP", "Hide PvP Icon"), Hide("hideLeader", "Hide Leader Icon") },
+                    Hide("hidePvP", "Hide PvP Icon"), Hide("hideLeader", "Hide Leader Icon"), Hide("hideGlow", "Hide Glow") },
     FocusFrame  = { BAR_LENGTH, BAR_TEXT, CLASS_COLOR, CLASS_PORTRAIT, NAME_SIZE,
                     Hide("hideName", "Hide Name"), Hide("hideLevel", "Hide Level"),
-                    Hide("hidePvP", "Hide PvP Icon"), Hide("hideLeader", "Hide Leader Icon") },
+                    Hide("hidePvP", "Hide PvP Icon"), Hide("hideLeader", "Hide Leader Icon"), Hide("hideGlow", "Hide Glow") },
     PartyFrame  = { Check("horizontal", "Horizontal", "RefreshPartyRow"),
                     Check("showInRaid", "Show In Raids", "RefreshPartyRow"),
                     BAR_LENGTH, BAR_TEXT, Check("levelBadge", "Level On Portraits", "RefreshFrames", true),
@@ -308,7 +308,7 @@ local function BuildMulti(row, opt)
     local dd = CreateFrame("DropdownButton", nil, row, "WowStyle1DropdownTemplate")
     dd:SetWidth(200)
     dd:SetPoint("LEFT", row.label, "RIGHT", 6, 0)
-    if dd.SetDefaultText then dd:SetDefaultText(NONE or "None") end
+    if dd.SetDefaultText then dd:SetDefaultText(_G.NONE or "None") end -- (NONE alone is this file's own marker)
     dd:SetupMenu(function(_, root)
         for _, m in ipairs(row.members or {}) do
             root:CreateCheckbox(m.label, function() return ns.GetOption(row.frame, m.key) and true or false end,
