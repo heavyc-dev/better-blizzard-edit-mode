@@ -2,8 +2,9 @@
 --  Better Blizzard UI - settings
 --
 --  ns.sections is the one list of switches; the options panel (Esc > Options >
---  AddOns > Better Blizzard UI, or /bbui) and the setup window (Setup.lua) are
---  both drawn from it. The panel is Blizzard's own Settings panel.
+--  AddOns > Better Blizzard UI, or /bbui) is drawn from it. The panel is
+--  Blizzard's own Settings panel. Options that belong to one frame are not
+--  here: they are in Edit Mode, on that frame (EditModePanel.lua).
 --
 --  Item: { key, label, tooltip, refresh } - refresh names the ns function that
 --  makes the switch take effect without a reload.
@@ -68,13 +69,6 @@ local function Build()
     local cat, layout = Settings.RegisterVerticalLayoutCategory("Better Blizzard UI")
     category = cat
 
-    local function Button(label, onClick, tooltip)
-        layout:AddInitializer(CreateSettingsButtonInitializer("", label, onClick, tooltip, true))
-    end
-
-    Button("Run setup", function() ns.ShowSetup() end,
-        "Opens the short setup window again: pick a layout, then tick what you want.")
-
     for _, section in ipairs(ns.sections) do
         layout:AddInitializer(CreateSettingsListSectionHeaderInitializer(section.title))
         for _, item in ipairs(section.items) do
@@ -93,11 +87,11 @@ function ns.OpenOptions()
     if category and Settings and Settings.OpenToCategory then
         Settings.OpenToCategory(category:GetID())
     else
-        ns.ShowSetup()
+        ns.Print("The options panel isn't available on this client.")
     end
 end
 
 ns.OnLogin(function()
     local ok, err = pcall(Build)
-    if not ok then ns.Print("Options panel unavailable (%s). /bbui setup still works.", tostring(err)) end
+    if not ok then ns.Print("Options panel unavailable (%s).", tostring(err)) end
 end)

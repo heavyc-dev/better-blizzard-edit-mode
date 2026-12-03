@@ -4,7 +4,7 @@ The default World of Warcraft UI, a little better. Blizzard's own frames, with t
 they are missing. Built and tested against the WoW Forever client (Interface 16001). No libraries, no
 bundled art.
 
-It works the moment it is installed, and a short setup window gets it the way you want in under a minute.
+It works the moment it is installed. Most of what it adds shows up inside Edit Mode, on the frame you click.
 
 ## What it does
 
@@ -64,25 +64,6 @@ belong to the layout you are editing.
 While Edit Mode is open, a few frames it has no place for get a blue box of their own: error messages,
 target of target, focus target, loot rolls, alerts, zone objectives, totems and the ticket status. Drag
 a box to move its frame; right-click it to put the frame back where Blizzard has it.
-
-## Setup
-
-The first time you log in, a short setup window opens: pick a layout, then tick what you want. Every
-tick takes effect straight away. Close it at any point and the defaults stand; `/bbui setup` opens it
-again.
-
-A layout is an ordinary Edit Mode layout named "Better Blizzard UI". You can keep adjusting it in Edit
-Mode, and your own layouts stay in Edit Mode's list to switch back to.
-
-The setup window shows a small picture of each one to pick from:
-
-- **Blizzard Modern** and **Blizzard Classic:** Blizzard's own two layouts, untouched.
-- **Three stacked bars:** three action bars stacked at the bottom center inside the gryphons, with your
-  own and your target's frame either side of the cast bar.
-- **Two stacked bars:** the same with two bars.
-- **Three stacked + side bars:** three stacked bars plus two more down the right edge.
-
-Picking one reloads the interface once, then setup carries on where it left off.
 
 ## What it does not do
 

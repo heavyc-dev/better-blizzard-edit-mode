@@ -83,7 +83,10 @@ ev:SetScript("OnEvent", function(_, event, arg1)
         if type(ns.db.layoutValues) ~= "table" then ns.db.layoutValues = {} end
         ns.db.probe = nil -- support notes: read once, then gone
         -- settings of features that were removed
-        for _, k in ipairs({ "buffReminders", "buffCombat", "buffGlow", "hotIcons" }) do ns.db[k] = nil end
+        for _, k in ipairs({ "buffReminders", "buffCombat", "buffGlow", "hotIcons", "setupDone", "setupStep",
+            "layout", "layoutCheck" }) do
+            ns.db[k] = nil
+        end
     elseif event == "PLAYER_LOGIN" then
         for _, fn in ipairs(initCallbacks) do
             local ok, err = pcall(fn)
@@ -102,15 +105,12 @@ end)
 
 -------------------------------------------------------------------------------
 --  /bbui             options
---  /bbui setup       the setup window (layout, then what you want on)
 --  /bbui probe       support: notes on this client's frames, saved on /reload
 -------------------------------------------------------------------------------
 SLASH_BETTERBLIZZARDUI1 = "/bbui"
 SlashCmdList.BETTERBLIZZARDUI = function(msg)
     local cmd, arg = (msg or ""):lower():match("^%s*(%S*)%s*(.-)%s*$")
-    if cmd == "setup" then
-        ns.ShowSetup()
-    elseif cmd == "probe" then
+    if cmd == "probe" then
         -- say what went wrong rather than leaving the command sitting in the chat box
         local ok, err = pcall(ns.Probe)
         if not ok then ns.Print("Probe failed: %s", tostring(err)) end

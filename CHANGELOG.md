@@ -11,7 +11,6 @@ First version, started from the frame features of Ironbark UI.
 - One bag window with sorting and a Sections view.
 - Nameplates: fade the ones you aren't targeting and the ones behind walls.
 - Tooltips beside the cursor; optional fewer tooltips in combat.
-- Setup window at first login (`/bbui setup`): pick a layout, then tick what you want.
 - Edit Mode: more options for the frame you click, in a panel under Blizzard's own settings box, kept
   per layout. Bar Length (player, target, focus): longer health and power bars on Blizzard's own frame
   art. Bar Text (player, target, focus, party): value, percent, both, none or Blizzard's wording. Hide
@@ -25,8 +24,6 @@ First version, started from the frame features of Ironbark UI.
 - Cast bar in Edit Mode: bar width, spell icon, cast time as remaining or elapsed / total.
 - Edit Mode can move error messages, target of target, focus target, loot rolls, alerts, zone
   objectives, totems and the ticket status.
-- Layouts to pick from, each with a preview picture: Blizzard Modern, Blizzard Classic, three stacked
-  bars, two stacked bars, three stacked + side bars. Saved as ordinary Edit Mode layouts.
 
 ---
 

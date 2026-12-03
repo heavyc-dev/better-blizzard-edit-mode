@@ -1,6 +1,6 @@
 ## Interface: 16001
 ## Title: Better Blizzard UI
-## Notes: The default UI, a little better: the options Blizzard left out. Longer bars on your frames from Edit Mode, layouts to pick from, unit frame and cast bar polish, one bag window, nameplate fading and tooltips at the cursor. Looks stock.
+## Notes: More options for Blizzard's own UI, mostly inside Edit Mode: longer bars and hideable parts on your frames, horizontal party frames, action bar and cast bar options, and moving the frames Edit Mode leaves out. Looks stock.
 ## Author: Heavy C Dev
 ## X-License: MIT
 ## Version: 0.1.0
@@ -18,9 +18,6 @@ Frames\PartyRow.lua
 Bags\Bags.lua
 World\Nameplates.lua
 UI\Tooltips.lua
-Layout\Layouts.lua
-Layout\EditMode.lua
 Layout\Movers.lua
 UI\Options.lua
-UI\Setup.lua
 UI\EditModePanel.lua
