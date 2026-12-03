@@ -83,6 +83,8 @@ ev:SetScript("OnEvent", function(_, event, arg1)
         end
         ns.db = BetterBlizzardUIDB
         if type(ns.db.cvars) ~= "table" then ns.db.cvars = {} end
+        if type(ns.db.layoutValues) ~= "table" then ns.db.layoutValues = {} end
+        ns.db.probe = nil -- support notes: read once, then gone
     elseif event == "PLAYER_LOGIN" then
         for _, fn in ipairs(initCallbacks) do
             local ok, err = pcall(fn)
@@ -103,6 +105,7 @@ end)
 --  /bbui             options
 --  /bbui setup       the setup window (layout, then what you want on)
 --  /bbui buffs test  preview every buff reminder icon
+--  /bbui probe       support: notes on this client's frames, saved on /reload
 -------------------------------------------------------------------------------
 SLASH_BETTERBLIZZARDUI1 = "/bbui"
 SlashCmdList.BETTERBLIZZARDUI = function(msg)
@@ -111,6 +114,8 @@ SlashCmdList.BETTERBLIZZARDUI = function(msg)
         if ns.ToggleBuffTest then ns.ToggleBuffTest() end
     elseif cmd == "setup" then
         ns.ShowSetup()
+    elseif cmd == "probe" then
+        ns.Probe()
     else
         ns.OpenOptions()
     end

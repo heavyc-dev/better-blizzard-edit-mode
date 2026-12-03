@@ -44,6 +44,12 @@ It works the moment it is installed, and a short setup window gets it the way yo
 Each of these is one switch in Options > AddOns > Better Blizzard UI (`/bbui`). Game settings a feature
 changes are put back when you switch it off.
 
+## More options in Edit Mode
+
+Click the player or target frame in Edit Mode and a **Bar Length** slider appears under Blizzard's own
+settings for it. It makes the health and power bars longer without making the frame taller, on
+Blizzard's own frame art. The value belongs to the layout you are editing.
+
 ## Setup
 
 The first time you log in, a short setup window opens: pick a layout, then tick what you want. Every

@@ -7,9 +7,11 @@
 ## SavedVariables: BetterBlizzardUIDB
 
 Core\Init.lua
+Core\Probe.lua
 Frames\UnitFrames.lua
 Frames\Buffs.lua
 Frames\CastBar.lua
+Frames\Length.lua
 Bags\Bags.lua
 World\Nameplates.lua
 UI\Tooltips.lua
@@ -17,3 +19,4 @@ Layout\Layouts.lua
 Layout\EditMode.lua
 UI\Options.lua
 UI\Setup.lua
+UI\EditModePanel.lua

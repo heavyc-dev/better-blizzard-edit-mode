@@ -14,6 +14,8 @@ First version, started from the frame features of Ironbark UI.
 - Nameplates: fade the ones you aren't targeting and the ones behind walls.
 - Tooltips beside the cursor; optional fewer tooltips in combat.
 - Setup window at first login (`/bbui setup`): pick a layout, then tick what you want.
+- Edit Mode: a "Bar Length" slider for the player and target frames, in a panel under Blizzard's own
+  settings box. Longer health and power bars on Blizzard's own frame art; kept per layout.
 - Layouts to pick from, each with a preview picture: Blizzard Modern, Blizzard Classic, three stacked
   bars, two stacked bars, three stacked + side bars. Saved as ordinary Edit Mode layouts.
 
