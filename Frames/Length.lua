@@ -1,5 +1,5 @@
 -------------------------------------------------------------------------------
---  Better Blizzard UI - bar length on the player and target frames
+--  Better Blizzard UI - bar length on the player, target and focus frames
 --
 --  Makes the health and power bars longer without making the frame taller,
 --  using Blizzard's own frame art. Each piece of art (the frame, its combat
@@ -40,6 +40,7 @@ local FRAMES = {
         also = { "ReputationColor" },
     },
 }
+FRAMES.FocusFrame = FRAMES.TargetFrame -- the focus frame is built like the target frame
 
 local state = setmetatable({}, { __mode = "k" })
 local function State(r)
@@ -285,6 +286,7 @@ ns.OnLogin(function()
     local ev = CreateFrame("Frame")
     ev:RegisterEvent("PLAYER_ENTERING_WORLD")
     ev:RegisterEvent("PLAYER_TARGET_CHANGED")
+    ev:RegisterEvent("PLAYER_FOCUS_CHANGED")
     ev:RegisterEvent("EDIT_MODE_LAYOUTS_UPDATED")
     ev:SetScript("OnEvent", ns.RefreshBarLength)
     for _, fn in ipairs({ "PlayerFrame_UpdateArt", "PlayerFrame_ToPlayerArt" }) do

@@ -66,36 +66,64 @@ end
 local Abbrev = AbbreviateNumbers or function(v) return v end
 local SCALE100 = CurveConstants and CurveConstants.ScaleTo100
 
-local function HealthText(fs, unit)
-    if UnitHealthPercent and SCALE100 then
-        fs:SetFormattedText("%s | %d%%", Abbrev(UnitHealth(unit)), UnitHealthPercent(unit, true, SCALE100))
+-- current value and percent; either may be secret, so they only go to
+-- functions that accept secrets
+local function Values(unit, isHealth)
+    if isHealth then
+        local cur = UnitHealth(unit)
+        if UnitHealthPercent and SCALE100 then return cur, UnitHealthPercent(unit, true, SCALE100) end
+        local max = UnitHealthMax(unit)
+        return cur, max > 0 and cur / max * 100 or 0
+    end
+    local pType = UnitPowerType(unit)
+    local cur = UnitPower(unit, pType)
+    if UnitPowerPercent and SCALE100 then return cur, UnitPowerPercent(unit, pType, true, SCALE100) end
+    local max = UnitPowerMax(unit, pType)
+    return cur, max > 0 and cur / max * 100 or 0
+end
+
+local function Write(fs, unit, isHealth, mode)
+    if mode == "none" then return fs:SetText("") end
+    local cur, pct = Values(unit, isHealth)
+    if mode == "value" then
+        fs:SetFormattedText("%s", Abbrev(cur))
+    elseif mode == "percent" then
+        fs:SetFormattedText("%d%%", pct)
     else
-        local cur, max = UnitHealth(unit), UnitHealthMax(unit)
-        fs:SetFormattedText("%s | %d%%", Abbrev(cur), max > 0 and cur / max * 100 or 0)
+        fs:SetFormattedText("%s | %d%%", Abbrev(cur), pct)
     end
 end
 
-local function PowerText(fs, unit)
-    local pType = UnitPowerType(unit)
-    if UnitPowerPercent and SCALE100 then
-        fs:SetFormattedText("%s | %d%%", Abbrev(UnitPower(unit, pType)),
-            UnitPowerPercent(unit, pType, true, SCALE100))
-    else
-        local cur, max = UnitPower(unit, pType), UnitPowerMax(unit, pType)
-        fs:SetFormattedText("%s | %d%%", Abbrev(cur), max > 0 and cur / max * 100 or 0)
+-- How a bar's text reads: the frame's own choice in Edit Mode ("Bar Text"),
+-- else the compact-text switch. "blizzard" leaves the game's wording alone.
+local function TextMode(bar)
+    local key = bar.__bbuiFrame
+    if key == nil then
+        key = false
+        local f = bar:GetParent()
+        while f do
+            if f == PlayerFrame or f == TargetFrame or f == FocusFrame or f == PartyFrame then
+                key = f:GetName()
+                break
+            end
+            f = f:GetParent()
+        end
+        bar.__bbuiFrame = key
     end
+    return (key and ns.GetLayoutValue(key, "barText")) or (ns.db.compactText and "both" or "blizzard")
 end
 
 local function HookText(bar, isHealth)
     if not bar or bar.__bbuiText or not bar.UpdateTextStringWithValues then return end
     bar.__bbuiText = true
     hooksecurefunc(bar, "UpdateTextStringWithValues", function(self, textString)
-        if not ns.db.compactText then return end
+        local mode = TextMode(self)
+        if mode == "blizzard" then return end
         local unit = self.unit
         if not unit or not UnitExists(unit) or UnitIsDeadOrGhost(unit) then return end
         local fs = textString or self.TextString
         if not fs or not fs:IsShown() then return end
-        if isHealth then HealthText(fs, unit) else PowerText(fs, unit) end
+        Write(fs, unit, isHealth, mode)
     end)
 end
 
@@ -230,10 +258,11 @@ local function SetCombatText(inCombat)
             if show then
                 fs:Show()
                 local unit = bar.unit
-                if ns.db.compactText and unit and UnitExists(unit) and not UnitIsDeadOrGhost(unit) then
+                local mode = TextMode(bar)
+                if mode ~= "blizzard" and unit and UnitExists(unit) and not UnitIsDeadOrGhost(unit) then
                     local f = bar:GetParent()
                     while f and not f.healthbar do f = f:GetParent() end
-                    pcall((f and f.healthbar == bar) and HealthText or PowerText, fs, unit)
+                    pcall(Write, fs, unit, (f and f.healthbar == bar) and true or false, mode)
                 end
             elseif not bar:IsMouseOver() then
                 fs:Hide()
@@ -286,5 +315,15 @@ end)
 function ns.RefreshFrames()
     RecolorAll()
     SetCombatText(InCombatLockdown())
+    -- text that is on screen now takes its new wording at once (back to
+    -- Blizzard's own wording happens at the bar's next change)
+    for _, bar in ipairs(TextBars()) do
+        local fs, unit, mode = bar.TextString, bar.unit, TextMode(bar)
+        if fs and fs:IsShown() and mode ~= "blizzard" and unit and UnitExists(unit) and not UnitIsDeadOrGhost(unit) then
+            local f = bar:GetParent()
+            while f and not f.healthbar do f = f:GetParent() end
+            pcall(Write, fs, unit, (f and f.healthbar == bar) and true or false, mode)
+        end
+    end
     pcall(UpdatePartyLevels)
 end

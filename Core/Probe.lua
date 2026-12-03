@@ -7,7 +7,7 @@
 -------------------------------------------------------------------------------
 local _, ns = ...
 
-local MAX_DEPTH, MAX_LINES = 6, 900
+local MAX_DEPTH, MAX_LINES = 5, 2600
 
 local function Num(v) return type(v) == "number" and ("%.1f"):format(v) or tostring(v) end
 
@@ -59,19 +59,29 @@ end
 function ns.Probe()
     local out = { ("client %s build %s"):format(tostring(select(4, GetBuildInfo())), tostring(select(2, GetBuildInfo()))) }
     if ns.lengthError then out[#out + 1] = "lengthError: " .. ns.lengthError end
-    for _, name in ipairs({ "PlayerFrame", "TargetFrame", "EditModeSystemSettingsDialog" }) do
+    -- frames that might want moving: are they there, and does Edit Mode know them?
+    for _, name in ipairs({ "LootFrame", "GroupLootContainer", "DurabilityFrame", "VehicleSeatIndicator",
+        "ZoneAbilityFrame", "ExtraAbilityContainer", "ExtraActionBarFrame", "ObjectiveTrackerFrame",
+        "QuestWatchFrame", "WatchFrame", "UIWidgetTopCenterContainerFrame", "UIWidgetBelowMinimapContainerFrame",
+        "UIWidgetPowerBarContainerFrame", "QueueStatusButton", "TalkingHeadFrame", "AlertFrame", "UIErrorsFrame",
+        "MirrorTimerContainer", "MirrorTimer1", "TimerTracker", "GameTooltipDefaultContainer", "TicketStatusFrame",
+        "PlayerPowerBarAlt", "BuffFrame", "DebuffFrame", "TemporaryEnchantFrame", "PetFrame", "TotemFrame",
+        "ComboFrame", "PossessActionBar", "MultiCastActionBarFrame", "BossTargetFrameContainer",
+        "ArenaEnemyFramesContainer", "CompactRaidFrameManager", "ChatFrame1", "MicroMenuContainer", "BagsBar",
+        "MainStatusTrackingBarContainer", "SecondaryStatusTrackingBarContainer", "EncounterBar", "LossOfControlFrame",
+        "TargetFrameToT", "FocusFrameToT" }) do
         local f = _G[name]
         if f then
-            local methods = {}
-            for k, v in pairs(getmetatable(f) and f or {}) do
-                if type(v) == "function" then methods[#methods + 1] = k end
-            end
-            table.sort(methods)
-            out[#out + 1] = name .. " methods: " .. table.concat(methods, " "):sub(1, 1500)
-            Walk(f, name, 0, out, {})
+            local ok, line = pcall(Describe, f, name)
+            out[#out + 1] = ("MOVE %s | editmode=%s | %s"):format(name, tostring(f.system ~= nil), ok and line or "?")
         else
-            out[#out + 1] = name .. ": not found"
+            out[#out + 1] = "MOVE " .. name .. " | missing"
         end
+    end
+    for _, name in ipairs({ "PartyFrame", "PlayerCastingBarFrame", "TargetFrameSpellBar", "MainActionBar",
+        "ActionButton1", "MinimapCluster", "BuffFrame", "FocusFrame" }) do
+        local f = _G[name]
+        if f then Walk(f, name, 0, out, {}) else out[#out + 1] = name .. ": not found" end
     end
     ns.db.probe = out
     ns.Print("Probe saved (%d lines). /reload so it can be read.", #out)

@@ -40,9 +40,14 @@ changes are put back when you switch it off.
 
 ## More options in Edit Mode
 
-Click the player or target frame in Edit Mode and a **Bar Length** slider appears under Blizzard's own
-settings for it. It makes the health and power bars longer without making the frame taller, on
-Blizzard's own frame art. The value belongs to the layout you are editing.
+Click a unit frame in Edit Mode and more options appear under Blizzard's own settings for it. They
+belong to the layout you are editing.
+
+- **Bar Length** (player, target, focus): longer health and power bars without a taller frame, on
+  Blizzard's own frame art.
+- **Bar Text** (player, target, focus, party): value, percent, both, none, or Blizzard's own wording.
+- **Hide Name**, **Hide Level** (player, target, focus), and on your own frame **Hide Resting Icon** and
+  **Hide Portrait Damage Numbers**.
 
 ## Setup
 
