@@ -1,0 +1,13 @@
+## Interface: 16001
+## Title: Better Blizzard UI
+## Notes: The default UI, a little better: class-colored health, compact health text, level badges on party frames, and clickable reminders for your missing buffs, dispels and HoTs. Looks stock.
+## Author: Heavy C Dev
+## X-License: MIT
+## Version: 0.1.0
+## SavedVariables: BetterBlizzardUIDB
+## Category: Unit Frames
+
+Core\Init.lua
+Frames\UnitFrames.lua
+Frames\Buffs.lua
+UI\Options.lua
