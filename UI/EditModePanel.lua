@@ -342,18 +342,25 @@ function Redraw()
     if holder and dialog and dialog:IsShown() and dialog.attachedToSystem then ShowFor(dialog.attachedToSystem) end
 end
 
--- Blizzard's own kind of question box, for unsaved changes that are only ours.
--- Edit Mode is already closed by then, so there is no "go back": the changes
--- stay on screen until answered. Escape counts as not saving.
+-- Blizzard's own question for unsaved changes, word for word and with its
+-- three answers, for changes that are only ours (Blizzard asks only about its
+-- own). Edit Mode has already closed by the time we can ask, and reopening it
+-- from an addon is what breaks action bars in combat, so Cancel keeps the
+-- changes as they are - on screen, still unsaved - for the next time Edit Mode
+-- is opened. Escape is Cancel, as in Blizzard's.
 StaticPopupDialogs["BETTERBLIZZARDUI_UNSAVED"] = {
-    text = "You have unsaved changes from Edit Mode.\n\nSave them?",
-    button1 = SAVE or "Save",
-    button2 = "Don't Save",
+    text = HUD_EDIT_MODE_UNSAVED_CHANGES_EXIT_DIALOG_TITLE or "You have unsaved changes. Do you want to save them?",
+    button1 = HUD_EDIT_MODE_SAVE_AND_EXIT or "Save and Exit",
+    button3 = HUD_EDIT_MODE_EXIT or "Exit", -- drawn between the other two
+    button2 = CANCEL or "Cancel",
     OnAccept = function()
         Commit()
         ApplyAll()
     end,
-    OnCancel = function() Discard() end,
+    OnAlt = function() Discard() end,
+    OnCancel = function()
+        ns.Print("Your changes are still unsaved. Open Edit Mode to save them or carry on.")
+    end,
     timeout = 0, whileDead = true, hideOnEscape = true, preferredIndex = 3,
 }
 
