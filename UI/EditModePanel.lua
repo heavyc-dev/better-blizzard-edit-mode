@@ -2,18 +2,12 @@
 --  Better Blizzard UI - extra options in Edit Mode
 --
 --  Click a frame in Edit Mode and Blizzard opens its small settings box. For
---  frames we have more options for, that box is continued downwards with
---  ours: the same border carried on, Blizzard's own slider, checkbox and
---  dropdown, so it is one box.
---
---  Blizzard's box is not resized and nothing is added inside it (so nothing
---  of Blizzard's runs through addon code); ours follows it, and the only
---  thing of Blizzard's that changes is that its bottom border is invisible
---  while ours is up.
---
---  Values are kept per Edit Mode layout: the game's layout data only takes
---  its own settings, so ours live in the addon's settings under the layout's
---  name and change with it when you switch layouts.
+--  frames we have more options for, our rows appear in that same box, under
+--  Blizzard's own settings and above its buttons, built from Blizzard's own
+--  slider, checkbox and dropdown. They are saved and reverted by Edit Mode's
+--  own Save and Revert buttons, and kept per Edit Mode layout: the game's
+--  layout data only takes its own settings, so ours live in the addon's
+--  settings under the layout's name and change with it when you switch.
 -------------------------------------------------------------------------------
 local _, ns = ...
 
@@ -65,77 +59,99 @@ for name in pairs(ns.actionBars) do
                       Check("fadeOut", "Show Only On Mouseover"), Check("hideGryphons", "Hide Gryphons", "HasGryphons") }
 end
 
+-------------------------------------------------------------------------------
+--  Values, and Edit Mode's own Save / Revert
+--
+--  A change made while Edit Mode is open is shown at once but only kept in
+--  `pending`, exactly like a change to one of Blizzard's settings: Edit
+--  Mode's Save button keeps it, "Revert All Changes", the frame's own
+--  "Revert Changes" or leaving without saving throws it away.
+--
+--  Blizzard's buttons are only switched on (and listened to); none of
+--  Blizzard's own change-tracking is written to.
+-------------------------------------------------------------------------------
+local NONE = {} -- stands for "no value" in pending (a mover put back, say)
+local pending = {} -- frame name -> key -> value
+
 local function LayoutName()
     local mgr = EditModeManagerFrame
     local ok, info = pcall(function() return mgr:GetActiveLayoutInfo() end)
     return ok and info and info.layoutName or "Default"
 end
 
+local function Editing()
+    local mgr = EditModeManagerFrame
+    return (mgr and mgr:IsShown()) and true or false
+end
+
 function ns.GetLayoutValue(frame, key)
+    local p = pending[frame]
+    if p and p[key] ~= nil then
+        if p[key] == NONE then return nil end
+        return p[key]
+    end
     local l = ns.db.layoutValues[LayoutName()]
     return l and l[frame] and l[frame][key]
 end
 
-function ns.SetLayoutValue(frame, key, value)
+local function Store(frame, key, value)
     local all, name = ns.db.layoutValues, LayoutName()
     all[name] = all[name] or {}
     all[name][frame] = all[name][frame] or {}
     all[name][frame][key] = value
 end
 
-local panel
-local rows = {} -- frame name .. key -> row
+-- Save / Revert All on Edit Mode's window, Revert Changes in the frame's box:
+-- lit while we hold changes (Blizzard lights them only for its own)
+local function LightButtons()
+    local mgr, dialog = EditModeManagerFrame, EditModeSystemSettingsDialog
+    if not next(pending) then return end
+    if mgr then
+        if mgr.SaveChangesButton then mgr.SaveChangesButton:SetEnabled(true) end
+        if mgr.RevertAllChangesButton then mgr.RevertAllChangesButton:SetEnabled(true) end
+    end
+    local attached = dialog and dialog.attachedToSystem
+    local name = attached and attached.GetName and attached:GetName()
+    local revert = dialog and dialog.Buttons and dialog.Buttons.RevertChangesButton
+    if revert and name and pending[name] then revert:SetEnabled(true) end
+end
 
--- The panel continues Blizzard's box downwards so the two are one box: while
--- ours is up, the bottom edge and bottom corners of Blizzard's border are made
--- invisible, and ours is the same border with no top, its sides starting
--- where Blizzard's stop. Only looks change; Blizzard's box is not resized or
--- re-laid out.
-local CORNER = 32 -- the border's corner pieces are 32 tall
-local BOTTOM = { "BottomEdge", "BottomLeftCorner", "BottomRightCorner" }
-local TOP = { "TopEdge", "TopLeftCorner", "TopRightCorner" }
-local joined = false
+function ns.SetLayoutValue(frame, key, value)
+    if not Editing() then return Store(frame, key, value) end
+    pending[frame] = pending[frame] or {}
+    pending[frame][key] = value == nil and NONE or value
+    LightButtons()
+end
 
-local function BlizzardBottom(alpha)
-    local border = EditModeSystemSettingsDialog and EditModeSystemSettingsDialog.Border
-    for _, key in ipairs(border and BOTTOM or {}) do
-        if border[key] then border[key]:SetAlpha(alpha) end
+-- everything that reads these values, drawn again
+local APPLY = { "RefreshBarLength", "RefreshFrames", "RefreshParts", "RefreshActionBars", "RefreshCastBar",
+                "RefreshAuraTimers", "RefreshPartyRow", "RefreshMovers" }
+local function ApplyAll()
+    for _, fn in ipairs(APPLY) do
+        if ns[fn] then pcall(ns[fn]) end
     end
 end
 
-local function Border(f)
-    local dialog = EditModeSystemSettingsDialog.Border
-    local ok, border = pcall(CreateFrame, "Frame", nil, f, "DialogBorderTranslucentTemplate")
-    if ok and border then
-        local whole = dialog and border.Bg
-        for _, key in ipairs(TOP) do whole = whole and border[key] and dialog[BOTTOM[1]] end
-        if not whole then -- not built the way we expect: a box of its own, as before
-            border:SetAllPoints()
-            return
+local function Commit()
+    for frame, keys in pairs(pending) do
+        for key, value in pairs(keys) do
+            if value == NONE then Store(frame, key, nil) else Store(frame, key, value) end
         end
-        -- our (hidden) top corners sit over the last stretch of Blizzard's
-        -- sides, so our sides begin exactly where Blizzard's corners were
-        border:SetPoint("TOPLEFT", f, "TOPLEFT", 0, 2 * CORNER)
-        border:SetPoint("BOTTOMRIGHT")
-        for _, key in ipairs(TOP) do border[key]:Hide() end
-        -- and our background starts where Blizzard's ends (7 in from its edge)
-        border.Bg:ClearAllPoints()
-        border.Bg:SetPoint("TOPLEFT", f, "TOPLEFT", 7, 7)
-        border.Bg:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -7, 7)
-        joined = true
-        f:HookScript("OnShow", function() BlizzardBottom(0) end)
-        f:HookScript("OnHide", function() BlizzardBottom(1) end)
-        return
     end
-    Mixin(f, BackdropTemplateMixin or {})
-    if f.SetBackdrop then
-        f:SetBackdrop({
-            bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
-            edgeFile = "Interface\\DialogFrame\\UI-DialogBox-Border", edgeSize = 24,
-            insets = { left = 6, right = 6, top = 6, bottom = 6 },
-        })
-        f:SetBackdropColor(0, 0, 0, 0.8)
+    wipe(pending)
+end
+
+local Redraw -- the panel, defined below: shows the values again
+local function Discard(frame)
+    if frame then
+        if not pending[frame] then return end
+        pending[frame] = nil
+    else
+        if not next(pending) then return end
+        wipe(pending)
     end
+    ApplyAll()
+    Redraw()
 end
 
 -------------------------------------------------------------------------------
@@ -233,18 +249,44 @@ end
 
 local BUILD = { slider = BuildSlider, check = BuildCheck, choice = BuildChoice }
 
+-------------------------------------------------------------------------------
+--  The rows, inside Blizzard's box
+--
+--  Our rows sit between Blizzard's settings and its buttons. They are not
+--  children of Blizzard's box and Blizzard's layout code never sees them: after
+--  each time Blizzard lays its box out, its button block is hung under our rows
+--  and the box is made tall enough to hold everything. Only anchors and a
+--  height are set (nothing Blizzard reads back in Lua), and Blizzard sets its
+--  own again at its next layout, so a frame without options of ours is
+--  untouched.
+-------------------------------------------------------------------------------
+local ROW_H, ROW_GAP = 32, 2 -- as Blizzard's own setting rows
+local holder
+local rows = {} -- frame name .. key -> row
+
+-- an option's value now: what is set, else its default
+local function Current(name, opt)
+    local value = ns.GetLayoutValue(name, opt.key)
+    if value == nil then
+        value = opt.default
+        if type(value) == "function" then value = value() end
+    end
+    if value == nil and opt.kind == "check" then value = false end
+    return value
+end
+
 local function Row(name, opt)
     local id = name .. opt.key
     if rows[id] then return rows[id] end
-    local row = CreateFrame("Frame", nil, panel)
-    row:SetSize(330, 32)
+    local row = CreateFrame("Frame", nil, holder)
+    row:SetSize(330, ROW_H)
     row.label = row:CreateFontString(nil, "ARTWORK", "GameFontHighlightMedium")
     row.label:SetPoint("LEFT")
     row.label:SetWidth(100)
     row.label:SetJustifyH("LEFT")
     row.label:SetText(opt.label)
     BUILD[opt.kind](row, opt, function(v)
-        if ns.GetLayoutValue(name, opt.key) == v then return end
+        if Current(name, opt) == v then return end -- being shown its own value: not a change
         ns.SetLayoutValue(name, opt.key, v)
         ns[opt.apply]()
     end)
@@ -252,8 +294,28 @@ local function Row(name, opt)
     return row
 end
 
+-- Blizzard's buttons under our rows, and the box tall enough. Works from where
+-- things are, so running it twice changes nothing.
+local function Fit()
+    local dialog = EditModeSystemSettingsDialog
+    if not (holder and holder:IsShown()) then return end
+    local settings, buttons = dialog.Settings, dialog.Buttons
+    holder:ClearAllPoints()
+    buttons:ClearAllPoints()
+    if settings:IsShown() then
+        holder:SetPoint("TOPLEFT", settings, "BOTTOMLEFT", 0, -ROW_GAP)
+        buttons:SetPoint("TOPLEFT", holder, "BOTTOMLEFT", 0, -12)
+    else -- a frame with no settings of Blizzard's: ours come straight under the title
+        holder:SetPoint("TOP", dialog.Title, "BOTTOM", 0, -12)
+        buttons:SetPoint("TOP", holder, "BOTTOM", 0, -12)
+    end
+    local top, bottom = dialog:GetTop(), buttons:GetBottom()
+    if top and bottom then dialog:SetHeight(top - bottom + 20) end -- 20: the box's own bottom margin
+end
+
 local function ShowFor(systemFrame)
     local dialog = EditModeSystemSettingsDialog
+    if systemFrame ~= dialog.attachedToSystem then return end
     local name = systemFrame and systemFrame.GetName and systemFrame:GetName()
     local shown = 0
     for _, row in pairs(rows) do row:Hide() end
@@ -261,50 +323,67 @@ local function ShowFor(systemFrame)
         if not opt.can or ns[opt.can](name, opt.key) then
             local row = Row(name, opt)
             row:ClearAllPoints()
-            row:SetPoint("TOPLEFT", 24, (joined and 2 or -14) - shown * 34)
-            local value = ns.GetLayoutValue(name, opt.key)
-            if value == nil then
-                value = opt.default
-                if type(value) == "function" then value = value() end
-            end
-            row.Set(value)
+            row:SetPoint("TOPLEFT", 0, -shown * (ROW_H + ROW_GAP))
+            row.Set(Current(name, opt))
             row:Show()
             shown = shown + 1
         end
     end
-    if shown == 0 or not (dialog and dialog:IsShown()) then
-        panel:Hide()
-        return
+    holder:SetShown(shown > 0)
+    if shown > 0 then
+        holder:SetSize(330, shown * (ROW_H + ROW_GAP) - ROW_GAP)
+        Fit()
     end
-    panel:ClearAllPoints()
-    -- joined: straight on from the bottom of Blizzard's box; else tucked under it
-    local overlap = joined and 0 or 8
-    panel:SetPoint("TOPLEFT", dialog, "BOTTOMLEFT", 0, overlap)
-    panel:SetPoint("TOPRIGHT", dialog, "BOTTOMRIGHT", 0, overlap)
-    panel:SetHeight((joined and 22 or 28) + shown * 34)
-    panel:Show()
+    LightButtons()
+end
+
+function Redraw()
+    local dialog = EditModeSystemSettingsDialog
+    if holder and dialog and dialog:IsShown() and dialog.attachedToSystem then ShowFor(dialog.attachedToSystem) end
 end
 
 local function Hook()
-    local dialog = EditModeSystemSettingsDialog
-    if not dialog or panel then return end
-    panel = CreateFrame("Frame", "BetterBlizzardUIEditPanel", UIParent)
-    panel:SetFrameStrata(dialog:GetFrameStrata())
-    panel:SetFrameLevel(dialog:GetFrameLevel())
-    panel:EnableMouse(true)
-    panel:Hide()
-    Border(panel)
-    for _, method in ipairs({ "AttachToSystemFrame", "UpdateDialog" }) do
-        if type(dialog[method]) == "function" then
-            hooksecurefunc(dialog, method, function(_, systemFrame) ShowFor(systemFrame) end)
-        end
+    local dialog, mgr = EditModeSystemSettingsDialog, EditModeManagerFrame
+    if not (dialog and mgr) or holder then return end
+    if not (dialog.Settings and dialog.Buttons and dialog.Title and type(dialog.UpdateDialog) == "function") then return end
+    holder = CreateFrame("Frame", "BetterBlizzardUIEditRows", UIParent)
+    holder:SetFrameStrata(dialog:GetFrameStrata())
+    holder:SetFrameLevel(dialog:GetFrameLevel() + 10)
+    holder:Hide()
+
+    hooksecurefunc(dialog, "UpdateDialog", function(_, systemFrame) ShowFor(systemFrame) end)
+    if type(dialog.Layout) == "function" then hooksecurefunc(dialog, "Layout", Fit) end
+    if type(dialog.UpdateButtons) == "function" then hooksecurefunc(dialog, "UpdateButtons", LightButtons) end
+    dialog:HookScript("OnHide", function() holder:Hide() end)
+
+    -- Edit Mode's own Save and Revert
+    if EventRegistry and EventRegistry.RegisterCallback then
+        EventRegistry:RegisterCallback("EditMode.SavedLayouts", function()
+            Commit()
+            ApplyAll() -- a new layout name may have come with the save
+        end, ns)
     end
-    dialog:HookScript("OnHide", function() panel:Hide() end)
+    for method, fn in pairs({
+        RevertAllChanges = function() Discard() end,
+        RevertSystemChanges = function(_, systemFrame)
+            local name = systemFrame and systemFrame.GetName and systemFrame:GetName()
+            if name then Discard(name) end
+        end,
+        SetHasActiveChanges = LightButtons, -- Blizzard just set the buttons for its own changes
+    }) do
+        if type(mgr[method]) == "function" then hooksecurefunc(mgr, method, fn) end
+    end
+    -- left Edit Mode without saving
+    mgr:HookScript("OnHide", function()
+        if not next(pending) then return end
+        Discard()
+        ns.Print("Changes you didn't save in Edit Mode were put back.")
+    end)
 end
 
 ns.OnLogin(function()
     Hook()
-    if not panel then -- Edit Mode loads later on this client
+    if not holder then -- Edit Mode loads later on this client
         local ev = CreateFrame("Frame")
         ev:RegisterEvent("ADDON_LOADED")
         ev:SetScript("OnEvent", function() Hook() end)
