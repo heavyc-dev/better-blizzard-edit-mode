@@ -12,12 +12,14 @@ Frames\UnitFrames.lua
 Frames\CastBar.lua
 Frames\Length.lua
 Frames\Parts.lua
+Frames\Portraits.lua
 Frames\ActionBars.lua
 Frames\Fade.lua
 Frames\Auras.lua
 Frames\PartyRow.lua
 Bags\Bags.lua
 World\Nameplates.lua
+World\MinimapButtons.lua
 UI\Tooltips.lua
 Layout\Movers.lua
 UI\Options.lua

@@ -2,7 +2,7 @@
 --  Better Blizzard UI - action bar buttons
 --
 --  Per bar, from Edit Mode (kept per layout, see EditModePanel.lua):
---    * hide macro names / hide keybind text on its buttons
+--    * hide macro names / hide keybind text on its buttons, keybind text size
 --    * a button's whole icon turns red when its target is out of range,
 --      instead of only the keybind text
 --    * on Action Bar 1: hide the gryphons
@@ -64,10 +64,14 @@ function ns.RefreshActionBars()
         local bar = _G[name]
         if bar then
             local hideNames, hideKeys = ns.GetOption(name, "hideMacroNames"), ns.GetOption(name, "hideKeybinds")
+            local keySize = (ns.GetOption(name, "keybindSize") or 100) / 100
             for _, b in ipairs(Buttons(prefix)) do
                 local text = b.Name or _G[b:GetName() .. "Name"]
                 if text then text:SetAlpha(hideNames and 0 or 1) end
-                if b.HotKey then b.HotKey:SetAlpha(hideKeys and 0 or 1) end
+                if b.HotKey then
+                    b.HotKey:SetAlpha(hideKeys and 0 or 1)
+                    if b.HotKey.SetTextScale then b.HotKey:SetTextScale(keySize) end
+                end
             end
             local caps = bar.EndCaps
             if caps then

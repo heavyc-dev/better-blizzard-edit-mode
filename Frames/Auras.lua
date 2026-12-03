@@ -1,8 +1,9 @@
 -------------------------------------------------------------------------------
 --  Better Blizzard UI - your buffs and debuffs (the frames by the minimap)
 --
---  Timer Text Size, from Edit Mode and per layout: the time left under each
---  icon, larger. Only the scale of the text changes.
+--  From Edit Mode and per layout: Timer Text Size (the time left under each
+--  icon), Stack Count Size, and Hide Timers. Only the texts' scale and
+--  opacity change.
 -------------------------------------------------------------------------------
 local _, ns = ...
 
@@ -17,10 +18,20 @@ local function Apply(name)
     local frame = _G[name]
     local buttons = frame and frame.auraFrames
     if type(buttons) ~= "table" then return end
-    local scale = (ns.GetLayoutValue(name, "timerSize") or 100) / 100
+    local scale = (ns.GetOption(name, "timerSize") or 100) / 100
+    local countScale = (ns.GetOption(name, "countSize") or 100) / 100
+    local hide = ns.GetOption(name, "hideTimers")
     for _, button in ipairs(buttons) do
         local text = Timer(button)
-        if text and text.SetTextScale then text:SetTextScale(scale) end
+        if text then
+            if text.SetTextScale then text:SetTextScale(scale) end
+            if hide or text.__bbuiHidden then
+                text.__bbuiHidden = hide or nil
+                text:SetAlpha(hide and 0 or 1)
+            end
+        end
+        local count = button.Count or button.count
+        if count and count.SetTextScale then count:SetTextScale(countScale) end
     end
 end
 

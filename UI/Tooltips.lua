@@ -77,5 +77,22 @@ hooksecurefunc("GameTooltip_SetDefaultAnchor", function(tooltip, parent)
     tooltip:SetOwner(parent, "ANCHOR_CURSOR_RIGHT", 24, -24)
 end)
 
--- both options are read as each tooltip appears: nothing to redraw
-function ns.RefreshTooltips() end
+-- Position and the combat rule are read as each tooltip appears; the size is
+-- set here.
+function ns.RefreshTooltips()
+    local scale = (ns.GetOption("GameTooltipDefaultContainer", "scale") or 100) / 100
+    for _, tip in ipairs({ GameTooltip, ItemRefTooltip, ShoppingTooltip1, ShoppingTooltip2 }) do
+        if tip and (scale ~= 1 or tip.__bbuiScaled) then
+            tip.__bbuiScaled = scale ~= 1 or nil
+            tip:SetScale(scale)
+        end
+    end
+end
+
+ns.OnLogin(function()
+    local ev = CreateFrame("Frame")
+    ev:RegisterEvent("PLAYER_ENTERING_WORLD")
+    ev:RegisterEvent("EDIT_MODE_LAYOUTS_UPDATED")
+    ev:SetScript("OnEvent", function() C_Timer.After(0, ns.RefreshTooltips) end)
+    ns.RefreshTooltips()
+end)

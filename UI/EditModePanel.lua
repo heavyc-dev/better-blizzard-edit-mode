@@ -29,17 +29,28 @@ local BAR_TEXT = { key = "barText", label = "Bar Text", kind = "choice", apply =
                    choices = { { "both", "Value | Percent" }, { "value", "Value" }, { "percent", "Percent" },
                                { "none", "None" }, { "blizzard", "Blizzard's" } } }
 local CLASS_COLOR = Check("classColor", "Class-Colored Health", "RefreshFrames", true)
+local CLASS_PORTRAIT = Check("classPortrait", "Class Icon Portrait", "RefreshPortraits")
+local NAME_SIZE = Slider("nameSize", "Name Size", "RefreshParts", 80, 160, 10, 100, "HasNameSize")
 local function Hide(key, label) return Check(key, label, "RefreshParts", false, "HasPart") end
 
 local OPTIONS = {
-    PlayerFrame = { BAR_LENGTH, BAR_TEXT, CLASS_COLOR, Hide("hideName", "Hide Name"), Hide("hideLevel", "Hide Level"),
+    PlayerFrame = { BAR_LENGTH, BAR_TEXT, CLASS_COLOR, CLASS_PORTRAIT, NAME_SIZE,
+                    Hide("hideName", "Hide Name"), Hide("hideLevel", "Hide Level"),
+                    Hide("hidePvP", "Hide PvP Icon"), Hide("hideLeader", "Hide Leader Icon"),
+                    Hide("hideGroup", "Hide Group Number"),
                     Hide("hideRest", "Hide Resting Icon"), Hide("hideHits", "Hide Portrait Damage Numbers") },
-    TargetFrame = { BAR_LENGTH, BAR_TEXT, CLASS_COLOR, Hide("hideName", "Hide Name"), Hide("hideLevel", "Hide Level") },
-    FocusFrame  = { BAR_LENGTH, BAR_TEXT, CLASS_COLOR, Hide("hideName", "Hide Name"), Hide("hideLevel", "Hide Level") },
+    TargetFrame = { BAR_LENGTH, BAR_TEXT, CLASS_COLOR, CLASS_PORTRAIT, NAME_SIZE,
+                    Hide("hideName", "Hide Name"), Hide("hideLevel", "Hide Level"),
+                    Hide("hidePvP", "Hide PvP Icon"), Hide("hideLeader", "Hide Leader Icon") },
+    FocusFrame  = { BAR_LENGTH, BAR_TEXT, CLASS_COLOR, CLASS_PORTRAIT, NAME_SIZE,
+                    Hide("hideName", "Hide Name"), Hide("hideLevel", "Hide Level"),
+                    Hide("hidePvP", "Hide PvP Icon"), Hide("hideLeader", "Hide Leader Icon") },
     PartyFrame  = { Check("horizontal", "Horizontal", "RefreshPartyRow"),
                     Check("showInRaid", "Show In Raids", "RefreshPartyRow"),
-                    BAR_LENGTH, BAR_TEXT, Check("levelBadge", "Level On Portraits", "RefreshFrames", true) },
-    MinimapCluster = { Hide("hideZoneText", "Hide Zone Name"), Hide("hideTracking", "Hide Tracking Button"),
+                    BAR_LENGTH, BAR_TEXT, Check("levelBadge", "Level On Portraits", "RefreshFrames", true),
+                    CLASS_PORTRAIT, NAME_SIZE, Hide("hideName", "Hide Names"), Hide("hidePets", "Hide Pets") },
+    MinimapCluster = { Check("collectButtons", "Collect Addon Buttons", "RefreshMinimapButtons"),
+                       Hide("hideZoneText", "Hide Zone Name"), Hide("hideTracking", "Hide Tracking Button"),
                        Hide("hideZoom", "Hide Zoom Buttons"), Hide("hideCalendar", "Hide Calendar"),
                        Hide("hideClock", "Hide Clock") },
     PlayerCastingBarFrame = {
@@ -55,11 +66,14 @@ local OPTIONS = {
     GameTooltipDefaultContainer = {
         Check("atCursor", "Beside The Cursor", "RefreshTooltips", true),
         Check("combatHide", "Fewer Tooltips In Combat", "RefreshTooltips"),
+        Slider("scale", "Tooltip Size", "RefreshTooltips", 80, 150, 10, 100),
     },
 }
 
 local TIMER_SIZE = Slider("timerSize", "Timer Text Size", "RefreshAuraTimers", 100, 180, 10, 100, "HasAuraTimers")
-OPTIONS.BuffFrame, OPTIONS.DebuffFrame = { TIMER_SIZE }, { TIMER_SIZE }
+local COUNT_SIZE = Slider("countSize", "Stack Count Size", "RefreshAuraTimers", 100, 180, 10, 100, "HasAuraTimers")
+local HIDE_TIMERS = Check("hideTimers", "Hide Timers", "RefreshAuraTimers", false, "HasAuraTimers")
+OPTIONS.BuffFrame, OPTIONS.DebuffFrame = { TIMER_SIZE, COUNT_SIZE, HIDE_TIMERS }, { TIMER_SIZE, COUNT_SIZE, HIDE_TIMERS }
 
 -- frames that can fade until the mouse is over them (Fade.lua)
 local FADE = Check("fadeOut", "Show Only On Mouseover", "RefreshFade")
@@ -72,6 +86,7 @@ for name in pairs(ns.actionBars) do
     local list = OPTIONS[name]
     list[#list + 1] = Check("hideMacroNames", "Hide Macro Names", "RefreshActionBars")
     list[#list + 1] = Check("hideKeybinds", "Hide Keybind Text", "RefreshActionBars")
+    list[#list + 1] = Slider("keybindSize", "Keybind Text Size", "RefreshActionBars", 80, 160, 10, 100)
     list[#list + 1] = Check("rangeColor", "Red Icon Out Of Range", "RefreshActionBars", true)
     list[#list + 1] = Check("hideGryphons", "Hide Gryphons", "RefreshActionBars", false, "HasGryphons")
 end
@@ -158,7 +173,8 @@ end
 
 -- everything that reads these values, drawn again
 local APPLY = { "RefreshBarLength", "RefreshFrames", "RefreshParts", "RefreshActionBars", "RefreshCastBar",
-                "RefreshAuraTimers", "RefreshPartyRow", "RefreshMovers", "RefreshFade" }
+                "RefreshAuraTimers", "RefreshPartyRow", "RefreshMovers", "RefreshFade", "RefreshPortraits",
+                "RefreshTooltips", "RefreshMinimapButtons" }
 local function ApplyAll()
     for _, fn in ipairs(APPLY) do
         if ns[fn] then pcall(ns[fn]) end

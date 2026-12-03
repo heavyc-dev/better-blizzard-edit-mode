@@ -25,6 +25,11 @@ First version, started from the frame features of Ironbark UI.
   level on party portraits, cast bar colors and time, tooltip position, red out-of-range icons.
 - Edit Mode: Show Only On Mouseover with Faded Opacity for action bars, the stance and pet bars, the
   micro menu and the bag bar; Hide for the durability figure and vehicle seat; cast bar height.
+- Minimap in Edit Mode: Collect Addon Buttons tucks addon minimap buttons into one slide-out button.
+- Unit and party frames in Edit Mode: Class Icon Portrait, Name Size, Hide PvP Icon, Hide Leader Icon,
+  Hide Group Number; party Hide Names and Hide Pets.
+- Edit Mode: Keybind Text Size on action bars, Tooltip Size, Stack Count Size and Hide Timers on buffs
+  and debuffs.
 - Cast bar in Edit Mode: bar width, spell icon, cast time as remaining or elapsed / total.
 - Edit Mode can move error messages, target of target, focus target, loot rolls, alerts, zone
   objectives, totems and the ticket status.
