@@ -31,7 +31,12 @@ local BAR_TEXT = { key = "barText", label = "Bar Text", kind = "choice", apply =
 local CLASS_COLOR = Check("classColor", "Class-Colored Health", "RefreshFrames", true)
 local CLASS_PORTRAIT = Check("classPortrait", "Class Icon Portrait", "RefreshPortraits")
 local NAME_SIZE = Slider("nameSize", "Name Size", "RefreshParts", 80, 160, 10, 100, "HasNameSize")
-local function Hide(key, label) return Check(key, label, "RefreshParts", false, "HasPart") end
+-- the "Hide ..." switches of a frame are shown together, as one dropdown of ticks
+local function Hide(key, label)
+    local opt = Check(key, label, "RefreshParts", false, "HasPart")
+    opt.group = "Hide"
+    return opt
+end
 
 local OPTIONS = {
     PlayerFrame = { BAR_LENGTH, BAR_TEXT, CLASS_COLOR, CLASS_PORTRAIT, NAME_SIZE,
@@ -296,7 +301,40 @@ local function BuildChoice(row, opt, onChange)
     end
 end
 
-local BUILD = { slider = BuildSlider, check = BuildCheck, choice = BuildChoice }
+-- Several on/off options in one dropdown, each a tick (Blizzard's dropdown
+-- lists the ticked ones as its text). row.members is set each time the row is
+-- shown: { { key, label, apply } }.
+local function BuildMulti(row, opt)
+    local dd = CreateFrame("DropdownButton", nil, row, "WowStyle1DropdownTemplate")
+    dd:SetWidth(200)
+    dd:SetPoint("LEFT", row.label, "RIGHT", 6, 0)
+    if dd.SetDefaultText then dd:SetDefaultText(NONE or "None") end
+    dd:SetupMenu(function(_, root)
+        for _, m in ipairs(row.members or {}) do
+            root:CreateCheckbox(m.label, function() return ns.GetOption(row.frame, m.key) and true or false end,
+                function()
+                    ns.SetLayoutValue(row.frame, m.key, not ns.GetOption(row.frame, m.key))
+                    ns[m.apply]()
+                end)
+        end
+    end)
+    row.Set = function()
+        if dd.GenerateMenu then dd:GenerateMenu() end -- redraw the text for this frame's ticks
+    end
+end
+
+local BUILD = { slider = BuildSlider, check = BuildCheck, choice = BuildChoice, multi = BuildMulti }
+
+-- does this client have Blizzard's dropdown? (found out once, by making one)
+local dropdowns
+local function HasDropdowns()
+    if dropdowns == nil then
+        local ok, dd = pcall(CreateFrame, "DropdownButton", nil, UIParent, "WowStyle1DropdownTemplate")
+        dropdowns = (ok and dd and dd.SetupMenu) and true or false
+        if ok and dd then dd:Hide() end
+    end
+    return dropdowns
+end
 
 -------------------------------------------------------------------------------
 --  The rows, inside Blizzard's box
@@ -362,15 +400,34 @@ local function ShowFor(systemFrame)
     local name = systemFrame and systemFrame.GetName and systemFrame:GetName()
     local shown = 0
     for _, row in pairs(rows) do row:Hide() end
+    -- what this frame has, with each group of switches (the "Hide ..." ones)
+    -- folded into one dropdown row where the group first appears
+    local list, groups = {}, {}
     for _, opt in ipairs(name and OPTIONS[name] or {}) do
         if not opt.can or ns[opt.can](name, opt.key) then
-            local row = Row(name, opt)
-            row:ClearAllPoints()
-            row:SetPoint("TOPLEFT", 0, -shown * (ROW_H + ROW_GAP))
-            row.Set(Current(name, opt))
-            row:Show()
-            shown = shown + 1
+            if opt.group and HasDropdowns() then
+                local g = groups[opt.group]
+                if not g then
+                    g = { kind = "multi", key = "group" .. opt.group, label = opt.group, members = {} }
+                    groups[opt.group] = g
+                    list[#list + 1] = g
+                end
+                -- "Hide Name" under a row called Hide is just "Name"
+                local label = opt.label:gsub("^" .. opt.group .. " ", "")
+                g.members[#g.members + 1] = { key = opt.key, label = label, apply = opt.apply }
+            else
+                list[#list + 1] = opt
+            end
         end
+    end
+    for _, opt in ipairs(list) do
+        local row = Row(name, opt)
+        row.frame, row.members = name, opt.members
+        row:ClearAllPoints()
+        row:SetPoint("TOPLEFT", 0, -shown * (ROW_H + ROW_GAP))
+        row.Set(Current(name, opt))
+        row:Show()
+        shown = shown + 1
     end
     holder:SetShown(shown > 0)
     if shown > 0 then
