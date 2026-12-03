@@ -342,6 +342,21 @@ function Redraw()
     if holder and dialog and dialog:IsShown() and dialog.attachedToSystem then ShowFor(dialog.attachedToSystem) end
 end
 
+-- Blizzard's own kind of question box, for unsaved changes that are only ours.
+-- Edit Mode is already closed by then, so there is no "go back": the changes
+-- stay on screen until answered. Escape counts as not saving.
+StaticPopupDialogs["BETTERBLIZZARDUI_UNSAVED"] = {
+    text = "You have unsaved changes from Edit Mode.\n\nSave them?",
+    button1 = SAVE or "Save",
+    button2 = "Don't Save",
+    OnAccept = function()
+        Commit()
+        ApplyAll()
+    end,
+    OnCancel = function() Discard() end,
+    timeout = 0, whileDead = true, hideOnEscape = true, preferredIndex = 3,
+}
+
 local function Hook()
     local dialog, mgr = EditModeSystemSettingsDialog, EditModeManagerFrame
     if not (dialog and mgr) or holder then return end
@@ -373,12 +388,16 @@ local function Hook()
     }) do
         if type(mgr[method]) == "function" then hooksecurefunc(mgr, method, fn) end
     end
-    -- left Edit Mode without saving
+    -- Left Edit Mode with changes of ours still unsaved. Blizzard only asks
+    -- about its own changes, and when it does ask, its answers have already
+    -- reached us (Save through the saved event, discard through Revert All).
+    -- So anything still held here is ours alone and nobody has asked: ask.
     mgr:HookScript("OnHide", function()
-        if not next(pending) then return end
-        Discard()
-        ns.Print("Changes you didn't save in Edit Mode were put back.")
+        if next(pending) then StaticPopup_Show("BETTERBLIZZARDUI_UNSAVED") end
     end)
+    -- back in Edit Mode with the question still up: the changes are simply
+    -- still unsaved, as they were
+    mgr:HookScript("OnShow", function() StaticPopup_Hide("BETTERBLIZZARDUI_UNSAVED") end)
 end
 
 ns.OnLogin(function()
