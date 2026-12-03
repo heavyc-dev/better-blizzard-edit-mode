@@ -3,9 +3,10 @@
 --
 --  Blizzard stacks the classic (portrait) party frames in a column; only its
 --  raid-style frames can go horizontal. With "Horizontal" ticked for the party
---  frame in Edit Mode, the shown members are placed in a row instead, starting
---  where Edit Mode has the party frame (or centered on that spot when the
---  party frame is anchored by its top center).
+--  frame in Edit Mode, the shown members are placed in a row instead, exactly
+--  where Edit Mode has the party frame, and the party frame takes the row's
+--  size so Edit Mode's box around it (and its preview when you are alone)
+--  shows the row. Placed by a middle point, the row stays centered there.
 --
 --  Members are secure frames, so they are placed out of combat. In combat a
 --  small secure handler keeps the row: when a teammate dies, is raised, joins
@@ -32,8 +33,8 @@ local ROW_SNIPPET = [[
         end
     end
     if count == 0 then return end
-    local start = 0
-    if self:GetAttribute("centered") then start = -(count * w + (count - 1) * gap) / 2 end
+    -- hung on the same point of the row as out of combat: 0 left, 0.5 middle, 1 right
+    local start = -(self:GetAttribute("fx") or 0) * (count * w + (count - 1) * gap)
     local relPoint, x, y = self:GetAttribute("relPoint"), self:GetAttribute("x") or 0, self:GetAttribute("y") or 0
     for i = 1, count do
         local f = shown[i]
@@ -43,7 +44,7 @@ local ROW_SNIPPET = [[
 ]]
 
 local keeper
-local function Arm(on, members, w, gap, centered, anchor, relPoint, x, y)
+local function Arm(on, members, w, gap, fx, anchor, relPoint, x, y)
     if not RegisterStateDriver then return end
     if not keeper then
         if not on then return end
@@ -60,7 +61,7 @@ local function Arm(on, members, w, gap, centered, anchor, relPoint, x, y)
     keeper:SetAttribute("n", #members)
     keeper:SetAttribute("w", w)
     keeper:SetAttribute("gap", gap)
-    keeper:SetAttribute("centered", centered)
+    keeper:SetAttribute("fx", fx)
     keeper:SetAttribute("relPoint", relPoint)
     keeper:SetAttribute("x", x)
     keeper:SetAttribute("y", y)
@@ -120,6 +121,8 @@ local function Fill(f)
     end
 end
 
+local COLUMN_GAP = 10
+local partySize -- the party frame's own size, from before we first changed it
 local stacked = {} -- member -> the anchors Blizzard last gave it
 local placing = false
 
@@ -143,6 +146,10 @@ local function Layout()
                 for _, p in ipairs(points) do f:SetPoint(unpack(p)) end
             end
         end
+        if partySize then
+            pf:SetSize(partySize[1], partySize[2])
+            partySize = nil
+        end
         pcall(Arm, false)
         return
     end
@@ -157,33 +164,41 @@ local function Layout()
     -- longer bars (Bar Length) reach past the frame's own width: leave room
     local w = shown[1]:GetWidth()
     local gap = GAP + w * 0.6 * ((ns.GetLayoutValue("PartyFrame", "barLength") or 100) - 100) / 100
-    -- PartyFrame's own anchor is the spot Edit Mode gave it. (Its edges move:
-    -- a full column that reaches past the screen is pushed back on.)
+    -- The block of frames (a row, or our own column in a raid) sits exactly
+    -- where Edit Mode has the party frame: Edit Mode pins the party frame by one
+    -- of its nine points (a corner, an edge's middle or its center), and the
+    -- block is hung on that same point. So a party frame placed by its center
+    -- or a middle point keeps the block centered there as members come and go.
+    -- Worked out from the pin itself, not from the party frame's edges, which
+    -- Blizzard keeps resizing to its own column.
+    local h = shown[1]:GetHeight()
+    local n = #shown
+    local blockW = on and (n * w + (n - 1) * gap) or w
+    local blockH = on and h or (n * h + (n - 1) * COLUMN_GAP)
     local point, relTo, relPoint, x, y = pf:GetPoint(1)
     local k = pf:GetEffectiveScale() / shown[1]:GetEffectiveScale()
-    local centered = point == "TOP"
-    local pinned = relTo ~= nil and (point == "TOP" or point == "TOPLEFT")
-    local anchor, ax, ay = pf, 0, 0
-    if pinned then
-        anchor, ax, ay = relTo, (x or 0) * k, (y or 0) * k
-    else
-        relPoint = "TOPLEFT"
-    end
-    local start = centered and -(#shown * w + (#shown - 1) * gap) / 2 or 0
+    local fx = point:find("LEFT") and 0 or point:find("RIGHT") and 1 or 0.5
+    local fy = point:find("TOP") and 0 or point:find("BOTTOM") and 1 or 0.5
+    local anchor, ax, ay = relTo or UIParent, (x or 0) * k, (y or 0) * k
     placing = true
     for i, f in ipairs(shown) do
         if not stacked[f] then
             local points = {}
-            for n = 1, f:GetNumPoints() do points[n] = { f:GetPoint(n) } end
+            for p = 1, f:GetNumPoints() do points[p] = { f:GetPoint(p) } end
             stacked[f] = points
         end
         f:ClearAllPoints()
         if on then
-            f:SetPoint("TOPLEFT", anchor, relPoint, ax + start + (i - 1) * (w + gap), ay)
-        else -- kept up in a raid, where Blizzard no longer stacks them: our own column
-            f:SetPoint("TOPLEFT", anchor, relPoint, ax + (centered and -w / 2 or 0), ay - (i - 1) * (f:GetHeight() + 10))
+            f:SetPoint("TOPLEFT", anchor, relPoint, ax - fx * blockW + (i - 1) * (w + gap), ay + fy * blockH)
+        else
+            f:SetPoint("TOPLEFT", anchor, relPoint, ax - fx * blockW, ay + fy * blockH - (i - 1) * (h + COLUMN_GAP))
         end
     end
+    -- the party frame itself takes the block's size, so Edit Mode's box around
+    -- it shows what is really there (Blizzard sets it back at its next layout,
+    -- and this runs again right after)
+    partySize = partySize or { pf:GetSize() }
+    pf:SetSize(blockW / k, blockH / k)
     placing = false
     if not on then
         pcall(Arm, false)
@@ -196,7 +211,7 @@ local function Layout()
     for _, f in ipairs(members) do
         if not seen[f] then list[#list + 1] = f end
     end
-    pcall(Arm, true, list, w, gap, centered, anchor, relPoint, ax, ay)
+    pcall(Arm, true, list, w, gap, fx, anchor, relPoint, ax, ay + fy * blockH)
 end
 
 local function Queue()
