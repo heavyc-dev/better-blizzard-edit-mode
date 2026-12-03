@@ -49,6 +49,8 @@ belong to the layout you are editing.
 - **Hide Name**, **Hide Level** (player, target, focus), and on your own frame **Hide Resting Icon** and
   **Hide Portrait Damage Numbers**.
 - **Bar Length** on the classic party frames too (one value for all four).
+- **Horizontal** on the classic party frames: the members side by side instead of in a column, kept
+  that way in combat.
 - On the minimap: hide the zone name, tracking button, zoom buttons, calendar or clock.
 - On your buffs and debuffs: **Timer Text Size**.
 - On the cast bar: **Bar Width**, **Show Spell Icon**, and **Cast Time** as remaining or elapsed / total.

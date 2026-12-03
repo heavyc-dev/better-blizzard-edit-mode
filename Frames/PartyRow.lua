@@ -1,0 +1,175 @@
+-------------------------------------------------------------------------------
+--  Better Blizzard UI - the classic party frames side by side
+--
+--  Blizzard stacks the classic (portrait) party frames in a column; only its
+--  raid-style frames can go horizontal. With "Horizontal" ticked for the party
+--  frame in Edit Mode, the shown members are placed in a row instead, starting
+--  where Edit Mode has the party frame (or centered on that spot when the
+--  party frame is anchored by its top center).
+--
+--  Members are secure frames, so they are placed out of combat. In combat a
+--  small secure handler keeps the row: when a teammate dies, is raised, joins
+--  or leaves, Blizzard stacks the party again, and the handler puts the shown
+--  frames back side by side.
+--
+--  Kept per Edit Mode layout (see EditModePanel.lua).
+-------------------------------------------------------------------------------
+local _, ns = ...
+
+local GAP = 28 -- room for the offline / phased icon beside each frame
+
+local ROW_SNIPPET = [[
+    if not PlayerInCombat() then return end
+    local n, w, gap = self:GetAttribute("n") or 0, self:GetAttribute("w"), self:GetAttribute("gap")
+    local anchor = self:GetFrameRef("anchor")
+    if not (w and gap and anchor and self:GetAttribute("on")) then return end
+    local shown, count = newtable(), 0
+    for i = 1, n do
+        local f = self:GetFrameRef("m" .. i)
+        if f and f:IsShown() then
+            count = count + 1
+            shown[count] = f
+        end
+    end
+    if count == 0 then return end
+    local start = 0
+    if self:GetAttribute("centered") then start = -(count * w + (count - 1) * gap) / 2 end
+    local relPoint, x, y = self:GetAttribute("relPoint"), self:GetAttribute("x") or 0, self:GetAttribute("y") or 0
+    for i = 1, count do
+        local f = shown[i]
+        f:ClearAllPoints()
+        f:SetPoint("TOPLEFT", anchor, relPoint, x + start + (i - 1) * (w + gap), y)
+    end
+]]
+
+local keeper
+local function Arm(on, members, w, gap, centered, anchor, relPoint, x, y)
+    if not RegisterStateDriver then return end
+    if not keeper then
+        if not on then return end
+        keeper = CreateFrame("Frame", "BetterBlizzardUIPartyRow", UIParent, "SecureHandlerStateTemplate")
+        for i = 1, 4 do
+            keeper:SetAttribute("_onstate-row" .. i, ROW_SNIPPET)
+            RegisterStateDriver(keeper, "row" .. i, ("[@party%d,noexists] 0; [@party%d,dead] 1; 2"):format(i, i))
+        end
+    end
+    keeper:SetAttribute("on", on)
+    if not on then return end
+    for i, f in ipairs(members) do keeper:SetFrameRef("m" .. i, f) end
+    keeper:SetFrameRef("anchor", anchor)
+    keeper:SetAttribute("n", #members)
+    keeper:SetAttribute("w", w)
+    keeper:SetAttribute("gap", gap)
+    keeper:SetAttribute("centered", centered)
+    keeper:SetAttribute("relPoint", relPoint)
+    keeper:SetAttribute("x", x)
+    keeper:SetAttribute("y", y)
+end
+
+local stacked = {} -- member -> the anchors Blizzard last gave it
+local placing = false
+
+local function Layout()
+    local pf = PartyFrame
+    if not pf then return end
+    if InCombatLockdown() then
+        ns.RunOutOfCombat("partyRow", Layout)
+        return
+    end
+    local members = ns.ClassicPartyMembers()
+    local on = ns.GetLayoutValue("PartyFrame", "horizontal") and true or false
+    if not on then
+        -- back into Blizzard's column, exactly where it had each one
+        for _, f in ipairs(members) do
+            local points = stacked[f]
+            if points then
+                stacked[f] = nil
+                f:ClearAllPoints()
+                for _, p in ipairs(points) do f:SetPoint(unpack(p)) end
+            end
+        end
+        pcall(Arm, false)
+        return
+    end
+    local shown = {}
+    for _, f in ipairs(members) do
+        if f:IsShown() then shown[#shown + 1] = f end
+    end
+    if #shown == 0 then return end
+
+    -- longer bars (Bar Length) reach past the frame's own width: leave room
+    local w = shown[1]:GetWidth()
+    local gap = GAP + w * 0.6 * ((ns.GetLayoutValue("PartyFrame", "barLength") or 100) - 100) / 100
+    -- PartyFrame's own anchor is the spot Edit Mode gave it. (Its edges move:
+    -- a full column that reaches past the screen is pushed back on.)
+    local point, relTo, relPoint, x, y = pf:GetPoint(1)
+    local k = pf:GetEffectiveScale() / shown[1]:GetEffectiveScale()
+    local centered = point == "TOP"
+    local pinned = relTo ~= nil and (point == "TOP" or point == "TOPLEFT")
+    local anchor, ax, ay = pf, 0, 0
+    if pinned then
+        anchor, ax, ay = relTo, (x or 0) * k, (y or 0) * k
+    else
+        relPoint = "TOPLEFT"
+    end
+    local start = centered and -(#shown * w + (#shown - 1) * gap) / 2 or 0
+    placing = true
+    for i, f in ipairs(shown) do
+        if not stacked[f] then
+            local points = {}
+            for n = 1, f:GetNumPoints() do points[n] = { f:GetPoint(n) } end
+            stacked[f] = points
+        end
+        f:ClearAllPoints()
+        f:SetPoint("TOPLEFT", anchor, relPoint, ax + start + (i - 1) * (w + gap), ay)
+    end
+    placing = false
+    -- the same row, for the secure handler to restore during a fight: the shown
+    -- ones in order, then the rest (someone who joins mid-fight)
+    local list, seen = {}, {}
+    for _, f in ipairs(shown) do list[#list + 1], seen[f] = f, true end
+    for _, f in ipairs(members) do
+        if not seen[f] then list[#list + 1] = f end
+    end
+    pcall(Arm, true, list, w, gap, centered, anchor, relPoint, ax, ay)
+end
+
+local function Queue()
+    if placing then return end
+    C_Timer.After(0, Layout)
+end
+ns.RefreshPartyRow = Queue
+
+local hooked = {}
+local function Hook()
+    local pf = PartyFrame
+    if not pf then return end
+    if not hooked[pf] then
+        hooked[pf] = true
+        -- Blizzard stacks them again on each of these
+        for _, fn in ipairs({ "Layout", "UpdatePartyFrames" }) do
+            if type(pf[fn]) == "function" then hooksecurefunc(pf, fn, Queue) end
+        end
+    end
+    for _, f in ipairs(ns.ClassicPartyMembers()) do
+        if not hooked[f] then
+            hooked[f] = true
+            f:HookScript("OnShow", Queue)
+            f:HookScript("OnHide", Queue)
+        end
+    end
+end
+
+ns.OnLogin(function()
+    Hook()
+    local ev = CreateFrame("Frame")
+    for _, e in ipairs({ "PLAYER_ENTERING_WORLD", "GROUP_ROSTER_UPDATE", "EDIT_MODE_LAYOUTS_UPDATED",
+        "PLAYER_REGEN_ENABLED" }) do
+        ev:RegisterEvent(e)
+    end
+    ev:SetScript("OnEvent", function()
+        Hook()
+        Queue()
+    end)
+    Queue()
+end)

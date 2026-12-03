@@ -146,6 +146,8 @@ local function ClassicPartyMembers()
     return list
 end
 
+ns.ClassicPartyMembers = ClassicPartyMembers
+
 -------------------------------------------------------------------------------
 --  Level badge on each teammate's portrait: a dark circle with a gold rim at
 --  the portrait's bottom-left, like your own frame's level circle. The number
