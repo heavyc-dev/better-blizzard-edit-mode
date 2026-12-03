@@ -88,10 +88,3 @@ Copy this folder into `Interface\AddOns` as `BetterBlizzardEditMode`.
 ## License
 
 MIT. See [LICENSE](LICENSE).
-
----
-
-*Artificial intelligence tools may have been used to assist with data organization, drafting, or
-analysis. Recommendations, conclusions, and advice are reviewed by a qualified professional and should
-not be attributed to any automated system. Our firm maintains records in accordance with SEC books and
-records requirements. Our firm takes measures to ensure client information is safeguarded.*

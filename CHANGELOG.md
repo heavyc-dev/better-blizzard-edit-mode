@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.1
+
+- Release notes tidied. No changes to the addon itself.
+
 ## 0.9.0
 
 First public version.
@@ -40,10 +44,3 @@ First public version.
 - Cast bar in Edit Mode: bar width, spell icon, cast time as remaining or elapsed / total.
 - Edit Mode can move error messages, target of target, focus target, loot rolls, alerts, zone
   objectives, totems and the ticket status.
-
----
-
-*Artificial intelligence tools may have been used to assist with data organization, drafting, or
-analysis. Recommendations, conclusions, and advice are reviewed by a qualified professional and should
-not be attributed to any automated system. Our firm maintains records in accordance with SEC books and
-records requirements. Our firm takes measures to ensure client information is safeguarded.*
