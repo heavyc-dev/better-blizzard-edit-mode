@@ -18,6 +18,8 @@ First version, started from the frame features of Ironbark UI.
   Name, Hide Level, and on your own frame Hide Resting Icon and Hide Portrait Damage Numbers.
 - Action bars: per bar in Edit Mode, hide macro names, hide keybind text, show only on mouseover, hide
   the gryphons. Button icons turn red when out of range.
+- Edit Mode: Bar Length on the classic party frames; hide the minimap's zone name, tracking button,
+  zoom buttons, calendar or clock; Timer Text Size on your buffs and debuffs.
 - Cast bar in Edit Mode: bar width, spell icon, cast time as remaining or elapsed / total.
 - Edit Mode can move error messages, target of target, focus target, loot rolls, alerts, zone
   objectives, totems and the ticket status.

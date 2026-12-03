@@ -27,11 +27,20 @@ local PARTS = {
     },
     TargetFrame = TARGET_PARTS,
     FocusFrame = TARGET_PARTS, -- the focus frame is built like the target frame
+    -- the minimap; several names per part: whichever this client has
+    MinimapCluster = {
+        hideZoneText = { { "BorderTop" }, { "ZoneTextButton" }, "MinimapZoneTextButton" },
+        hideTracking = { { "Tracking" }, { "TrackingFrame" }, "MiniMapTracking" },
+        hideZoom     = { { global = "Minimap", "ZoomIn" }, { global = "Minimap", "ZoomOut" },
+                         "MinimapZoomIn", "MinimapZoomOut" },
+        hideCalendar = { "GameTimeFrame" },
+        hideClock    = { "TimeManagerClockButton" },
+    },
 }
 
 local function Part(frame, ref)
     if type(ref) == "string" then return _G[ref] end
-    local f = frame
+    local f = ref.global and _G[ref.global] or frame
     for _, key in ipairs(ref) do
         f = f and f[key]
     end
@@ -41,7 +50,10 @@ end
 -- true when this client's frame has that part
 function ns.HasPart(name, key)
     local frame, refs = _G[name], PARTS[name] and PARTS[name][key]
-    return (frame and refs and Part(frame, refs[1])) and true or false
+    for _, ref in ipairs(frame and refs or {}) do
+        if Part(frame, ref) then return true end
+    end
+    return false
 end
 
 function ns.RefreshParts()
@@ -55,6 +67,10 @@ function ns.RefreshParts()
                 if part and (hide or part.__bbuiHidden) then
                     part.__bbuiHidden = hide or nil
                     part:SetAlpha(hide and 0 or 1)
+                    -- an invisible button shouldn't still catch clicks
+                    if part.EnableMouse and not (part.IsProtected and part:IsProtected()) then
+                        part:EnableMouse(not hide)
+                    end
                 end
             end
         end

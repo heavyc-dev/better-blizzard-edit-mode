@@ -25,7 +25,30 @@ local FRAMES = {
     TargetFrame = { art = "TargetFrameContainer", also = { "ReputationColor" } },
     -- the focus frame is built like the target frame
     FocusFrame  = { art = "TargetFrameContainer", also = { "ReputationColor" } },
+    -- the classic party frames: one value for all four, each stretched alike
+    PartyFrame  = { members = 4 },
 }
+
+-- the frames a name stands for, each with its piece of frame art
+local function Targets(name)
+    local def, list = FRAMES[name], {}
+    local frame = _G[name]
+    if not frame then return list end
+    if def.members then
+        for i = 1, def.members do
+            local m = frame["MemberFrame" .. i]
+            if m then list[#list + 1] = { m, m.Texture } end
+        end
+    else
+        local art = frame[def.art]
+        list[1] = { frame, art and art.FrameTexture }
+    end
+    return list
+end
+
+local function Bars(frame)
+    return frame.healthbar or frame.HealthBar, frame.manabar or frame.ManaBar
+end
 
 -- what we last set on a region, so a value Blizzard has since changed is
 -- recognised as its new starting point
@@ -73,7 +96,8 @@ end
 
 -- a named part of the frame, wherever above the health bar Blizzard keeps it
 local function Named(frame, key)
-    local f = frame.healthbar and frame.healthbar:GetParent()
+    local hb = Bars(frame)
+    local f = hb and hb:GetParent()
     while f do
         if f[key] then return f[key] end
         if f == frame then return end
@@ -101,21 +125,18 @@ end
 
 local function Restore(frame, def)
     local parts = {}
-    BarParts(frame.healthbar, parts)
-    BarParts(frame.manabar, parts)
+    local health, mana = Bars(frame)
+    BarParts(health, parts)
+    BarParts(mana, parts)
     for _, key in ipairs(def.also or {}) do parts[#parts + 1] = Named(frame, key) end
     for _, name in ipairs(def.global or {}) do parts[#parts + 1] = _G[name] end
     for _, r in ipairs(parts) do Widen(r, 0) end
     return parts
 end
 
-local function Apply(name)
-    local frame, def = _G[name], FRAMES[name]
-    local art = frame and frame[def.art]
-    local tex = art and art.FrameTexture
-    local hb = frame and frame.healthbar
+local function ApplyTo(frame, tex, def, percent)
+    local hb = Bars(frame)
     if not (tex and hb and tex.GetAtlas and C_Texture and C_Texture.GetAtlasInfo) then return false end
-    local percent = ns.GetLayoutValue(name, "barLength") or 100
 
     -- back to Blizzard's own sizes first, so everything is measured clean
     local parts = Restore(frame, def)
@@ -174,9 +195,14 @@ end
 
 -- true when this client's frame is one we know how to stretch
 function ns.CanSetBarLength(name)
-    local frame, def = _G[name], FRAMES[name]
-    local art = frame and def and frame[def.art]
-    return (art and art.FrameTexture and frame.healthbar) and true or false
+    if not FRAMES[name] then return false end
+    local t = Targets(name)[1]
+    return (t and t[2] and t[2].GetAtlas and Bars(t[1])) and true or false
+end
+
+local function Apply(name)
+    local percent = ns.GetLayoutValue(name, "barLength") or 100
+    for _, t in ipairs(Targets(name)) do ApplyTo(t[1], t[2], FRAMES[name], percent) end
 end
 
 local pending
@@ -199,6 +225,7 @@ ns.OnLogin(function()
     ev:RegisterEvent("PLAYER_ENTERING_WORLD")
     ev:RegisterEvent("PLAYER_TARGET_CHANGED")
     ev:RegisterEvent("PLAYER_FOCUS_CHANGED")
+    ev:RegisterEvent("GROUP_ROSTER_UPDATE")
     ev:RegisterEvent("EDIT_MODE_LAYOUTS_UPDATED")
     ev:SetScript("OnEvent", ns.RefreshBarLength)
     for _, fn in ipairs({ "PlayerFrame_UpdateArt", "PlayerFrame_ToPlayerArt" }) do

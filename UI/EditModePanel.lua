@@ -35,8 +35,14 @@ local OPTIONS = {
                     Hide("hideRest", "Hide Resting Icon"), Hide("hideHits", "Hide Portrait Damage Numbers") },
     TargetFrame = { BAR_LENGTH, BAR_TEXT, Hide("hideName", "Hide Name"), Hide("hideLevel", "Hide Level") },
     FocusFrame  = { BAR_LENGTH, BAR_TEXT, Hide("hideName", "Hide Name"), Hide("hideLevel", "Hide Level") },
-    PartyFrame  = { BAR_TEXT },
+    PartyFrame  = { BAR_LENGTH, BAR_TEXT },
+    MinimapCluster = { Hide("hideZoneText", "Hide Zone Name"), Hide("hideTracking", "Hide Tracking Button"),
+                       Hide("hideZoom", "Hide Zoom Buttons"), Hide("hideCalendar", "Hide Calendar"),
+                       Hide("hideClock", "Hide Clock") },
 }
+local TIMER_SIZE = { key = "timerSize", label = "Timer Text Size", kind = "slider", min = 100, max = 180, step = 10,
+                     default = 100, suffix = "%", apply = "RefreshAuraTimers", can = "HasAuraTimers" }
+OPTIONS.BuffFrame, OPTIONS.DebuffFrame = { TIMER_SIZE }, { TIMER_SIZE }
 
 OPTIONS.PlayerCastingBarFrame = {
     { key = "barWidth", label = "Bar Width", kind = "slider", min = 100, max = 200, step = 10, default = 100,

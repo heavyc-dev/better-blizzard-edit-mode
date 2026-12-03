@@ -48,6 +48,9 @@ belong to the layout you are editing.
 - **Bar Text** (player, target, focus, party): value, percent, both, none, or Blizzard's own wording.
 - **Hide Name**, **Hide Level** (player, target, focus), and on your own frame **Hide Resting Icon** and
   **Hide Portrait Damage Numbers**.
+- **Bar Length** on the classic party frames too (one value for all four).
+- On the minimap: hide the zone name, tracking button, zoom buttons, calendar or clock.
+- On your buffs and debuffs: **Timer Text Size**.
 - On the cast bar: **Bar Width**, **Show Spell Icon**, and **Cast Time** as remaining or elapsed / total.
 - On each action bar: **Hide Macro Names**, **Hide Keybind Text**, **Show Only On Mouseover**, and on
   Action Bar 1 **Hide Gryphons**.
