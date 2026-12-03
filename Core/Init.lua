@@ -101,6 +101,7 @@ end)
 
 -------------------------------------------------------------------------------
 --  /bbui             options
+--  /bbui setup       the setup window (layout, then what you want on)
 --  /bbui buffs test  preview every buff reminder icon
 -------------------------------------------------------------------------------
 SLASH_BETTERBLIZZARDUI1 = "/bbui"
@@ -108,6 +109,8 @@ SlashCmdList.BETTERBLIZZARDUI = function(msg)
     local cmd, arg = (msg or ""):lower():match("^%s*(%S*)%s*(.-)%s*$")
     if cmd == "buffs" and arg == "test" then
         if ns.ToggleBuffTest then ns.ToggleBuffTest() end
+    elseif cmd == "setup" then
+        ns.ShowSetup()
     else
         ns.OpenOptions()
     end

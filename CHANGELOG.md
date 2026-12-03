@@ -13,6 +13,8 @@ First version, started from the frame features of Ironbark UI.
 - One bag window with sorting and a Sections view.
 - Nameplates: fade the ones you aren't targeting and the ones behind walls.
 - Tooltips beside the cursor; optional fewer tooltips in combat.
+- Setup window at first login (`/bbui setup`): pick a layout, then tick what you want.
+- Layout: "Stacked bars", saved as an ordinary Edit Mode layout.
 
 ---
 

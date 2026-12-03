@@ -13,4 +13,7 @@ Frames\CastBar.lua
 Bags\Bags.lua
 World\Nameplates.lua
 UI\Tooltips.lua
+Layout\Layouts.lua
+Layout\EditMode.lua
 UI\Options.lua
+UI\Setup.lua

@@ -4,7 +4,7 @@ The default World of Warcraft UI, a little better. Blizzard's own frames, with t
 they are missing. Built and tested against the WoW Forever client (Interface 16001). No libraries, no
 bundled art.
 
-It works the moment it is installed. There is nothing to set up.
+It works the moment it is installed, and a short setup window gets it the way you want in under a minute.
 
 ## What it does
 
@@ -43,6 +43,18 @@ It works the moment it is installed. There is nothing to set up.
 
 Each of these is one switch in Options > AddOns > Better Blizzard UI (`/bbui`). Game settings a feature
 changes are put back when you switch it off.
+
+## Setup
+
+The first time you log in, a short setup window opens: pick a layout, then tick what you want. Every
+tick takes effect straight away. Close it at any point and the defaults stand; `/bbui setup` opens it
+again.
+
+A layout is an ordinary Edit Mode layout named "Better Blizzard UI". You can keep adjusting it in Edit
+Mode, and your own layouts stay in Edit Mode's list to switch back to.
+
+- **Stacked bars:** three action bars stacked at the bottom center with the gryphons around them, and
+  your own and your target's frame either side of the cast bar.
 
 ## What it does not do
 
