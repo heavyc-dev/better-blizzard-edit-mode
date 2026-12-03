@@ -2,12 +2,14 @@
 --  Better Blizzard UI - extra options in Edit Mode
 --
 --  Click a frame in Edit Mode and Blizzard opens its small settings box. For
---  frames we have more options for, a panel in the same style sits flush
---  under that box, with Blizzard's own slider, checkbox and dropdown, so the
---  two read as one.
+--  frames we have more options for, that box is continued downwards with
+--  ours: the same border carried on, Blizzard's own slider, checkbox and
+--  dropdown, so it is one box.
 --
---  Blizzard's box is left alone (nothing is added inside it, so nothing of
---  Blizzard's runs through addon code); ours only follows it.
+--  Blizzard's box is not resized and nothing is added inside it (so nothing
+--  of Blizzard's runs through addon code); ours follows it, and the only
+--  thing of Blizzard's that changes is that its bottom border is invisible
+--  while ours is up.
 --
 --  Values are kept per Edit Mode layout: the game's layout data only takes
 --  its own settings, so ours live in the addon's settings under the layout's
@@ -84,10 +86,45 @@ end
 local panel
 local rows = {} -- frame name .. key -> row
 
+-- The panel continues Blizzard's box downwards so the two are one box: while
+-- ours is up, the bottom edge and bottom corners of Blizzard's border are made
+-- invisible, and ours is the same border with no top, its sides starting
+-- where Blizzard's stop. Only looks change; Blizzard's box is not resized or
+-- re-laid out.
+local CORNER = 32 -- the border's corner pieces are 32 tall
+local BOTTOM = { "BottomEdge", "BottomLeftCorner", "BottomRightCorner" }
+local TOP = { "TopEdge", "TopLeftCorner", "TopRightCorner" }
+local joined = false
+
+local function BlizzardBottom(alpha)
+    local border = EditModeSystemSettingsDialog and EditModeSystemSettingsDialog.Border
+    for _, key in ipairs(border and BOTTOM or {}) do
+        if border[key] then border[key]:SetAlpha(alpha) end
+    end
+end
+
 local function Border(f)
+    local dialog = EditModeSystemSettingsDialog.Border
     local ok, border = pcall(CreateFrame, "Frame", nil, f, "DialogBorderTranslucentTemplate")
     if ok and border then
-        border:SetAllPoints()
+        local whole = dialog and border.Bg
+        for _, key in ipairs(TOP) do whole = whole and border[key] and dialog[BOTTOM[1]] end
+        if not whole then -- not built the way we expect: a box of its own, as before
+            border:SetAllPoints()
+            return
+        end
+        -- our (hidden) top corners sit over the last stretch of Blizzard's
+        -- sides, so our sides begin exactly where Blizzard's corners were
+        border:SetPoint("TOPLEFT", f, "TOPLEFT", 0, 2 * CORNER)
+        border:SetPoint("BOTTOMRIGHT")
+        for _, key in ipairs(TOP) do border[key]:Hide() end
+        -- and our background starts where Blizzard's ends (7 in from its edge)
+        border.Bg:ClearAllPoints()
+        border.Bg:SetPoint("TOPLEFT", f, "TOPLEFT", 7, 7)
+        border.Bg:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -7, 7)
+        joined = true
+        f:HookScript("OnShow", function() BlizzardBottom(0) end)
+        f:HookScript("OnHide", function() BlizzardBottom(1) end)
         return
     end
     Mixin(f, BackdropTemplateMixin or {})
@@ -224,7 +261,7 @@ local function ShowFor(systemFrame)
         if not opt.can or ns[opt.can](name, opt.key) then
             local row = Row(name, opt)
             row:ClearAllPoints()
-            row:SetPoint("TOPLEFT", 24, -14 - shown * 34)
+            row:SetPoint("TOPLEFT", 24, (joined and 2 or -14) - shown * 34)
             local value = ns.GetLayoutValue(name, opt.key)
             if value == nil then
                 value = opt.default
@@ -240,9 +277,11 @@ local function ShowFor(systemFrame)
         return
     end
     panel:ClearAllPoints()
-    panel:SetPoint("TOPLEFT", dialog, "BOTTOMLEFT", 0, 8) -- tucked under Blizzard's box
-    panel:SetPoint("TOPRIGHT", dialog, "BOTTOMRIGHT", 0, 8)
-    panel:SetHeight(28 + shown * 34)
+    -- joined: straight on from the bottom of Blizzard's box; else tucked under it
+    local overlap = joined and 0 or 8
+    panel:SetPoint("TOPLEFT", dialog, "BOTTOMLEFT", 0, overlap)
+    panel:SetPoint("TOPRIGHT", dialog, "BOTTOMRIGHT", 0, overlap)
+    panel:SetHeight((joined and 22 or 28) + shown * 34)
     panel:Show()
 end
 
