@@ -17,7 +17,7 @@
 local _, ns = ...
 
 local FRAMES = {
-    PlayerFrame = { art = "PlayerFrameContainer" },
+    PlayerFrame = { art = "PlayerFrameContainer", global = { "PlayerName" } }, -- name stays centered on the bars
     TargetFrame = { art = "TargetFrameContainer", also = { "ReputationColor" } },
 }
 
@@ -25,7 +25,7 @@ local FRAMES = {
 -- recognised as its new starting point
 local state = setmetatable({}, { __mode = "k" })
 
-local function Widen(r, extra, growLeft)
+local function Widen(r, extra, growLeft, widened)
     if not r or r:GetNumPoints() ~= 1 then return end -- sized by its anchors: follows its parent
     local st = state[r] or {}
     state[r] = st
@@ -35,9 +35,11 @@ local function Widen(r, extra, growLeft)
     if not st.setX or p ~= st.point or math.abs(x - st.setX) > 0.5 then st.origX, st.point = x, p end
     -- keep the portrait end where it is: move the anchor only when it is on
     -- the side the frame grows towards
+    -- (a part hung on another part that grows is carried along by it already)
     local shift = 0
     local left, right = p:find("LEFT"), p:find("RIGHT")
-    if growLeft and left then shift = -extra
+    if widened and widened[rel] then shift = 0
+    elseif growLeft and left then shift = -extra
     elseif not growLeft and right then shift = extra
     elseif not left and not right then shift = (growLeft and -1 or 1) * extra / 2 end
     st.setW, st.setX = st.origW + extra, st.origX + shift
@@ -96,6 +98,7 @@ local function Restore(frame, def)
     BarParts(frame.healthbar, parts)
     BarParts(frame.manabar, parts)
     for _, key in ipairs(def.also or {}) do parts[#parts + 1] = Named(frame, key) end
+    for _, name in ipairs(def.global or {}) do parts[#parts + 1] = _G[name] end
     for _, r in ipairs(parts) do Widen(r, 0) end
     return parts
 end
@@ -138,7 +141,10 @@ local function Apply(name)
         p:SetTexture(file)
         p:SetTexCoord(l + (r - l) * cuts[i], l + (r - l) * cuts[i + 1], t, bt)
         p:SetSize(widths[i], h)
-        p:SetVertexColor(tex:GetVertexColor())
+        -- color only: a texture's alpha is part of its vertex color, and the
+        -- original's is 0 while the pieces stand in for it
+        local cr, cg, cb = tex:GetVertexColor()
+        p:SetVertexColor(cr, cg, cb, 1)
         p:ClearAllPoints()
     end
     local left, mid, right = st.pieces[1], st.pieces[2], st.pieces[3]
@@ -154,7 +160,9 @@ local function Apply(name)
     st.on = true
     tex:SetAlpha(0)
     st.Mirror()
-    for _, part in ipairs(parts) do Widen(part, extra, growLeft) end
+    local widened = {}
+    for _, part in ipairs(parts) do widened[part] = true end
+    for _, part in ipairs(parts) do Widen(part, extra, growLeft, widened) end
     return true
 end
 
