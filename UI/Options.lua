@@ -1,6 +1,6 @@
 -------------------------------------------------------------------------------
---  Better Edit Mode - the options panel (Esc > Options > AddOns > Better Edit
---  Mode, or /bem). Blizzard's own Settings panel.
+--  Better Blizzard Edit Mode - the options panel (Esc > Options > AddOns > Better
+--  Blizzard Edit Mode, or /bbem). Blizzard's own Settings panel.
 --
 --  Only the few switches with no frame to click in Edit Mode live here.
 --  Everything that belongs to a frame is in Edit Mode, on that frame
@@ -39,14 +39,14 @@ local category
 
 local function Build()
     if not (Settings and Settings.RegisterVerticalLayoutCategory) then return end
-    local cat, layout = Settings.RegisterVerticalLayoutCategory("Better Edit Mode")
+    local cat, layout = Settings.RegisterVerticalLayoutCategory("Better Blizzard Edit Mode")
     category = cat
 
     for _, section in ipairs(ns.sections) do
         layout:AddInitializer(CreateSettingsListSectionHeaderInitializer(section.title))
         for _, item in ipairs(section.items) do
             local key = item[1]
-            local setting = Settings.RegisterAddOnSetting(cat, "BETTEREDITMODE_" .. key, key,
+            local setting = Settings.RegisterAddOnSetting(cat, "BETTERBLIZZARDEDITMODE_" .. key, key,
                 ns.db, Settings.VarType.Boolean, item[2], ns.defaults[key])
             setting:SetValueChangedCallback(function() ns.RefreshSetting(item) end)
             Settings.CreateCheckbox(cat, setting, item[3])

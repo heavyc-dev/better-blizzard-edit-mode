@@ -1,5 +1,5 @@
 -------------------------------------------------------------------------------
---  Better Edit Mode - the stock unit frames, a little better
+--  Better Blizzard Edit Mode - the stock unit frames, a little better
 --    * class-colored health (player / target / focus)
 --    * compact "961 | 100%" health + power text
 --    * that text held on screen in combat (or always, as an option)
@@ -24,7 +24,7 @@ end
 
 -- which Edit Mode frame a bar belongs to (its options are kept under that name)
 local function FrameName(bar)
-    local key = bar.__bemFrame
+    local key = bar.__bbemFrame
     if key == nil then
         key = false
         local f = bar:GetParent()
@@ -35,16 +35,16 @@ local function FrameName(bar)
             end
             f = f:GetParent()
         end
-        bar.__bemFrame = key
+        bar.__bbemFrame = key
     end
     return key
 end
 
 -- Blizzard's own look back on a bar we colored
 local function RestoreHealthBar(bar)
-    if not bar.__bemColored then return end
-    bar.__bemColored = nil
-    if bar.__bemAtlas then bar:SetStatusBarTexture(bar.__bemAtlas) end
+    if not bar.__bbemColored then return end
+    bar.__bbemColored = nil
+    if bar.__bbemAtlas then bar:SetStatusBarTexture(bar.__bbemAtlas) end
     bar:SetStatusBarColor(1, 1, 1)
 end
 
@@ -54,16 +54,16 @@ local function ColorHealthBar(bar, unit)
     if not (name and ns.GetOption(name, "classColor")) then return RestoreHealthBar(bar) end
     unit = unit or bar.unit
     local tex = bar:GetStatusBarTexture()
-    if bar.__bemAtlas == nil then
+    if bar.__bbemAtlas == nil then
         -- remember Blizzard's art so NPC targets can get it back
-        bar.__bemAtlas = tex and tex.GetAtlas and tex:GetAtlas() or false
+        bar.__bbemAtlas = tex and tex.GetAtlas and tex:GetAtlas() or false
     end
     local c = ClassColorFor(unit)
     if c then
         -- Blizzard's health art is a green atlas; tinting it gives mud
         bar:SetStatusBarTexture(WHITE_BAR)
         bar:SetStatusBarColor(c.r, c.g, c.b)
-        bar.__bemColored = true
+        bar.__bbemColored = true
     else
         RestoreHealthBar(bar)
     end
@@ -121,8 +121,8 @@ local function TextMode(bar)
 end
 
 local function HookText(bar, isHealth)
-    if not bar or bar.__bemText or not bar.UpdateTextStringWithValues then return end
-    bar.__bemText = true
+    if not bar or bar.__bbemText or not bar.UpdateTextStringWithValues then return end
+    bar.__bbemText = true
     hooksecurefunc(bar, "UpdateTextStringWithValues", function(self, textString)
         local mode = TextMode(self)
         if mode == "blizzard" then return end
@@ -165,7 +165,7 @@ local CIRCLE = "Interface\\CharacterFrame\\TempPortraitAlphaMask"
 local BADGE = 18
 
 local function LevelBadge(m)
-    if m.__bemLevel then return m.__bemLevel end
+    if m.__bbemLevel then return m.__bbemLevel end
     local portrait = m.portrait or m.Portrait or (m.PartyMemberFrameContainer and m.PartyMemberFrameContainer.Portrait)
     local b = CreateFrame("Frame", nil, m)
     b:SetSize(BADGE, BADGE)
@@ -187,7 +187,7 @@ local function LevelBadge(m)
     bg:SetVertexColor(0.05, 0.05, 0.05, 0.95)
     b.text = b:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     b.text:SetPoint("CENTER", 0.5, 0)
-    m.__bemLevel = b
+    m.__bbemLevel = b
     return b
 end
 
@@ -195,7 +195,7 @@ local function UpdatePartyLevels()
     for _, m in ipairs(ClassicPartyMembers()) do
         local unit = m.unit
         if not ns.GetOption("PartyFrame", "levelBadge") then
-            if m.__bemLevel then m.__bemLevel:Hide() end
+            if m.__bbemLevel then m.__bbemLevel:Hide() end
         elseif unit and UnitExists(unit) then
             local b = LevelBadge(m)
             local lvl = UnitLevel(unit)
@@ -208,8 +208,8 @@ local function UpdatePartyLevels()
                 b.text:SetTextColor(1, 0.1, 0.1)
             end
             b:Show()
-        elseif m.__bemLevel then
-            m.__bemLevel:Hide()
+        elseif m.__bbemLevel then
+            m.__bbemLevel:Hide()
         end
     end
 end

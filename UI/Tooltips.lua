@@ -1,5 +1,5 @@
 -------------------------------------------------------------------------------
---  Better Edit Mode - tooltips
+--  Better Blizzard Edit Mode - tooltips
 -------------------------------------------------------------------------------
 local _, ns = ...
 
@@ -82,8 +82,8 @@ end)
 function ns.RefreshTooltips()
     local scale = (ns.GetOption("GameTooltipDefaultContainer", "scale") or 100) / 100
     for _, tip in ipairs({ GameTooltip, ItemRefTooltip, ShoppingTooltip1, ShoppingTooltip2 }) do
-        if tip and (scale ~= 1 or tip.__bemScaled) then
-            tip.__bemScaled = scale ~= 1 or nil
+        if tip and (scale ~= 1 or tip.__bbemScaled) then
+            tip.__bbemScaled = scale ~= 1 or nil
             tip:SetScale(scale)
         end
     end

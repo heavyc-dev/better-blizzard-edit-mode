@@ -1,5 +1,5 @@
 -------------------------------------------------------------------------------
---  Better Edit Mode - Core
+--  Better Blizzard Edit Mode - Core
 --  Namespace, saved settings, login callbacks, combat-safe queue, slash command.
 -------------------------------------------------------------------------------
 local ADDON, ns = ...
@@ -17,7 +17,7 @@ ns.defaults = {
 }
 
 function ns.Print(msg, ...)
-    print("|cffffd200Better Edit Mode|r: " .. string.format(msg, ...))
+    print("|cffffd200Better Blizzard Edit Mode|r: " .. string.format(msg, ...))
 end
 
 -------------------------------------------------------------------------------
@@ -65,11 +65,11 @@ ev:RegisterEvent("PLAYER_LOGIN")
 ev:RegisterEvent("PLAYER_REGEN_ENABLED")
 ev:SetScript("OnEvent", function(_, event, arg1)
     if event == "ADDON_LOADED" and arg1 == ADDON then
-        BetterEditModeDB = BetterEditModeDB or {}
+        BetterBlizzardEditModeDB = BetterBlizzardEditModeDB or {}
         for k, v in pairs(ns.defaults) do
-            if BetterEditModeDB[k] == nil then BetterEditModeDB[k] = v end
+            if BetterBlizzardEditModeDB[k] == nil then BetterBlizzardEditModeDB[k] = v end
         end
-        ns.db = BetterEditModeDB
+        ns.db = BetterBlizzardEditModeDB
         if type(ns.db.cvars) ~= "table" then ns.db.cvars = {} end
         if type(ns.db.layoutValues) ~= "table" then ns.db.layoutValues = {} end
         ns.db.probe = nil -- support notes: read once, then gone
@@ -96,11 +96,11 @@ ev:SetScript("OnEvent", function(_, event, arg1)
 end)
 
 -------------------------------------------------------------------------------
---  /bem             options
---  /bem probe       support: notes on this client's frames, saved on /reload
+--  /bbem             options
+--  /bbem probe       support: notes on this client's frames, saved on /reload
 -------------------------------------------------------------------------------
-SLASH_BETTEREDITMODE1 = "/bem"
-SlashCmdList.BETTEREDITMODE = function(msg)
+SLASH_BETTERBLIZZARDEDITMODE1 = "/bbem"
+SlashCmdList.BETTERBLIZZARDEDITMODE = function(msg)
     local cmd, arg = (msg or ""):lower():match("^%s*(%S*)%s*(.-)%s*$")
     if cmd == "probe" then
         -- say what went wrong rather than leaving the command sitting in the chat box

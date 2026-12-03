@@ -1,5 +1,5 @@
 -------------------------------------------------------------------------------
---  Better Edit Mode - fading and hiding whole frames
+--  Better Blizzard Edit Mode - fading and hiding whole frames
 --
 --  From Edit Mode, per layout:
 --    * Show Only On Mouseover, with Faded Opacity for how visible the frame

@@ -1,5 +1,5 @@
 -------------------------------------------------------------------------------
---  Better Edit Mode - one bag, with sections
+--  Better Blizzard Edit Mode - one bag, with sections
 --
 --  A single bag window built from Blizzard's own templates (portrait frame +
 --  ContainerFrameItemButtonTemplate), so items click, drag, sell, use and show
@@ -570,7 +570,7 @@ end
 local hiddenParent
 local function ParkBlizzardBag()
     local f = ContainerFrameCombinedBags
-    if not f or f.__bemParked then return end
+    if not f or f.__bbemParked then return end
     if InCombatLockdown() then
         ns.RunOutOfCombat("parkBags", ParkBlizzardBag)
         return
@@ -578,7 +578,7 @@ local function ParkBlizzardBag()
     hiddenParent = hiddenParent or CreateFrame("Frame")
     hiddenParent:Hide()
     f:SetParent(hiddenParent)
-    f.__bemParked = true
+    f.__bbemParked = true
     for _, m in ipairs({ "Show", "Hide", "SetShown" }) do
         hooksecurefunc(f, m, function() C_Timer.After(0, Sync) end)
     end

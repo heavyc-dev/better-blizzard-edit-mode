@@ -1,4 +1,4 @@
-# Better Edit Mode
+# Better Blizzard Edit Mode
 
 The default World of Warcraft UI, a little better. Blizzard's own frames, with the handful of things
 they are missing. Built and tested against the WoW Forever client (Interface 16001). No libraries, no
@@ -35,7 +35,7 @@ It works the moment it is installed. Most of what it adds shows up inside Edit M
 
 - Tooltips beside the cursor instead of in the corner. Optionally, fewer tooltips in combat.
 
-Each of these is one switch in Options > AddOns > Better Edit Mode (`/bem`). Game settings a feature
+Each of these is one switch in Options > AddOns > Better Blizzard Edit Mode (`/bbem`). Game settings a feature
 changes are put back when you switch it off.
 
 ## More options in Edit Mode
@@ -88,7 +88,7 @@ Do one thing. Make it feel native. Then stop.
 
 ## Install
 
-Copy this folder into `Interface\AddOns` as `BetterEditMode`.
+Copy this folder into `Interface\AddOns` as `BetterBlizzardEditMode`.
 
 ## License
 

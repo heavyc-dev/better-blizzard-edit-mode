@@ -1,5 +1,5 @@
 -------------------------------------------------------------------------------
---  Better Edit Mode - your buffs and debuffs (the frames by the minimap)
+--  Better Blizzard Edit Mode - your buffs and debuffs (the frames by the minimap)
 --
 --  From Edit Mode and per layout: Timer Text Size (the time left under each
 --  icon), Stack Count Size, and Hide Timers. Only the texts' scale and
@@ -25,8 +25,8 @@ local function Apply(name)
         local text = Timer(button)
         if text then
             if text.SetTextScale then text:SetTextScale(scale) end
-            if hide or text.__bemHidden then
-                text.__bemHidden = hide or nil
+            if hide or text.__bbemHidden then
+                text.__bbemHidden = hide or nil
                 text:SetAlpha(hide and 0 or 1)
             end
         end

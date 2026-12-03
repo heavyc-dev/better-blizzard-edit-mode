@@ -1,5 +1,5 @@
 -------------------------------------------------------------------------------
---  Better Edit Mode - extra options in Edit Mode
+--  Better Blizzard Edit Mode - extra options in Edit Mode
 --
 --  Click a frame in Edit Mode and Blizzard opens its small settings box. For
 --  frames we have more options for, our rows appear in that same box, under
@@ -391,7 +391,7 @@ end
 -- from an addon is what breaks action bars in combat, so Cancel keeps the
 -- changes as they are - on screen, still unsaved - for the next time Edit Mode
 -- is opened. Escape is Cancel, as in Blizzard's.
-StaticPopupDialogs["BETTEREDITMODE_UNSAVED"] = {
+StaticPopupDialogs["BETTERBLIZZARDEDITMODE_UNSAVED"] = {
     text = HUD_EDIT_MODE_UNSAVED_CHANGES_EXIT_DIALOG_TITLE or "You have unsaved changes. Do you want to save them?",
     button1 = HUD_EDIT_MODE_SAVE_AND_EXIT or "Save and Exit",
     -- drawn left to right as 1, 2, 3: Blizzard's order
@@ -419,7 +419,7 @@ local function Hook()
     local dialog, mgr = EditModeSystemSettingsDialog, EditModeManagerFrame
     if not (dialog and mgr) or holder then return end
     if not (dialog.Settings and dialog.Buttons and dialog.Title and type(dialog.UpdateDialog) == "function") then return end
-    holder = CreateFrame("Frame", "BetterEditModeEditRows", UIParent)
+    holder = CreateFrame("Frame", "BetterBlizzardEditModeEditRows", UIParent)
     holder:SetFrameStrata(dialog:GetFrameStrata())
     holder:SetFrameLevel(dialog:GetFrameLevel() + 10)
     holder:Hide()
@@ -466,11 +466,11 @@ local function Hook()
         local asked = blizzardDirty or dirtyAtExit
         blizzardDirty, dirtyAtExit = false, false
         if not next(pending) then return end
-        if asked then Discard() else StaticPopup_Show("BETTEREDITMODE_UNSAVED") end
+        if asked then Discard() else StaticPopup_Show("BETTERBLIZZARDEDITMODE_UNSAVED") end
     end)
     -- back in Edit Mode with the question still up: the changes are simply
     -- still unsaved, as they were
-    mgr:HookScript("OnShow", function() StaticPopup_Hide("BETTEREDITMODE_UNSAVED") end)
+    mgr:HookScript("OnShow", function() StaticPopup_Hide("BETTERBLIZZARDEDITMODE_UNSAVED") end)
 end
 
 ns.OnLogin(function()

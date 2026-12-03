@@ -1,5 +1,5 @@
 -------------------------------------------------------------------------------
---  Better Edit Mode - bar length on the player, target and focus frames
+--  Better Blizzard Edit Mode - bar length on the player, target and focus frames
 --
 --  Makes the health and power bars longer without making the frame taller,
 --  using Blizzard's own frame art. The art is one fixed picture, so it is
