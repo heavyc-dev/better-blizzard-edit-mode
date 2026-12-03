@@ -15,6 +15,7 @@ Frames\Parts.lua
 Frames\Portraits.lua
 Frames\ActionBars.lua
 Frames\Fade.lua
+Frames\Extras.lua
 Frames\Auras.lua
 Frames\PartyRow.lua
 World\MinimapButtons.lua

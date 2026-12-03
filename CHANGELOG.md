@@ -28,6 +28,11 @@ First version, started from the frame features of Ironbark UI.
   Hide Group Number; party Hide Names and Hide Pets.
 - Edit Mode: Keybind Text Size on action bars, Tooltip Size, Stack Count Size and Hide Timers on buffs
   and debuffs.
+- Edit Mode: a frame's Hide switches are one dropdown of ticks; Hide Glow on the player, target and
+  focus frames.
+- Edit Mode: XP and reputation bars (Hide, Show Only On Mouseover, Class-Colored Fill); quest tracker
+  (Show Only On Mouseover, Opacity In Combat); Buff And Debuff Size on target, focus and party frames;
+  talking head Hide; chat Hide Side Buttons.
 - Cast bar in Edit Mode: bar width, spell icon, cast time as remaining or elapsed / total.
 - Edit Mode can move error messages, target of target, focus target, loot rolls, alerts, zone
   objectives, totems and the ticket status.

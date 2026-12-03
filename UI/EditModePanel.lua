@@ -84,7 +84,20 @@ OPTIONS.BuffFrame, OPTIONS.DebuffFrame = { TIMER_SIZE, COUNT_SIZE, HIDE_TIMERS }
 local FADE = Check("fadeOut", "Show Only On Mouseover", "RefreshFade")
 local FADE_ALPHA = Slider("fadeAlpha", "Faded Opacity", "RefreshFade", 0, 100, 10, 0)
 for _, name in ipairs(ns.fadeFrames) do OPTIONS[name] = { FADE, FADE_ALPHA } end
-for _, name in ipairs(ns.hideFrames) do OPTIONS[name] = { Check("hide", "Hide", "RefreshFade") } end
+local function Add(name, opt)
+    OPTIONS[name] = OPTIONS[name] or {}
+    table.insert(OPTIONS[name], opt)
+end
+for _, name in ipairs(ns.hideFrames) do Add(name, Check("hide", "Hide", "RefreshFade")) end
+for _, name in ipairs(ns.combatFadeFrames) do
+    Add(name, Slider("combatAlpha", "Opacity In Combat", "RefreshFade", 0, 100, 10, 100))
+end
+Add("MainStatusTrackingBarContainer", Check("classFill", "Class-Colored Fill", "RefreshStatusBars"))
+Add("TalkingHeadFrame", Check("hide", "Hide", "RefreshTalkingHead"))
+Add("ChatFrame1", Check("hideButtons", "Hide Side Buttons", "RefreshParts", false, "HasPart"))
+for _, name in ipairs({ "TargetFrame", "FocusFrame", "PartyFrame" }) do
+    Add(name, Slider("auraSize", "Buff And Debuff Size", "RefreshAuraSize", 80, 200, 10, 100, "HasAuraSize"))
+end
 
 -- every action bar: its buttons too; Action Bar 1 also has the gryphons
 for name in pairs(ns.actionBars) do
@@ -179,7 +192,7 @@ end
 -- everything that reads these values, drawn again
 local APPLY = { "RefreshBarLength", "RefreshFrames", "RefreshParts", "RefreshActionBars", "RefreshCastBar",
                 "RefreshAuraTimers", "RefreshPartyRow", "RefreshMovers", "RefreshFade", "RefreshPortraits",
-                "RefreshTooltips", "RefreshMinimapButtons" }
+                "RefreshTooltips", "RefreshMinimapButtons", "RefreshStatusBars", "RefreshAuraSize" }
 local function ApplyAll()
     for _, fn in ipairs(APPLY) do
         if ns[fn] then pcall(ns[fn]) end

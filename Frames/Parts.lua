@@ -49,6 +49,12 @@ local PARTS = {
         hideName = { { "Name" } },
         hidePets = { { "PetFrame" } },
     },
+    -- the buttons beside the chat window
+    ChatFrame1 = {
+        hideButtons = { "ChatFrameMenuButton", "ChatFrameChannelButton", "ChatFrameToggleVoiceDeafenButton",
+                        "ChatFrameToggleVoiceMuteButton", "QuickJoinToastButton", "FriendsMicroButton",
+                        "ChatFrame1ButtonFrame" },
+    },
     MinimapCluster = {
         hideZoneText = { { "BorderTop" }, { "ZoneTextButton" }, "MinimapZoneTextButton" },
         hideTracking = { { "Tracking" }, { "TrackingFrame" }, "MiniMapTracking" },
