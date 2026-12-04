@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Edit Mode: a Starter Layouts button beside the layout list, with four ready-made layouts to start
+  from: Stacked (36 buttons), Side Bars (60), Party Row (36) and Minimal (24). The one you pick is
+  added to your layouts as an ordinary Edit Mode layout.
+
 ## 0.9.1
 
 - Release notes tidied. No changes to the addon itself.

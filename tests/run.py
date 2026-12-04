@@ -7,6 +7,9 @@
 4. the value store behaves: changes made in Edit Mode are held until saved,
    reverting puts them back, and values follow a layout that is renamed,
    copied or deleted
+5. the starter layouts are sound: the button count matches the bars a layout
+   switches on, its own options exist on the frames it sets them for, and
+   every anchor hangs off the screen or a frame the layout places
 """
 import glob
 import os
@@ -102,6 +105,48 @@ for frame in list(options.keys()):
             check(opt.default in values, "choice default is not one of its choices: " + where)
         if opt.kind == "check":
             check(opt.default in (True, False), "check default is not true / false: " + where)
+
+# 5. the starter layouts
+LAYOUTS = lupa.LuaRuntime()
+LAYOUTS.execute("NS = {}")
+LAYOUTS.eval("function(s) return (loadstring or load)(s) end")(sources["Layout\\Layouts.lua"])("", LAYOUTS.globals().NS)
+ns_layouts, order = LAYOUTS.globals().NS.layouts, list(LAYOUTS.globals().NS.layoutOrder.values())
+check(3 <= len(order) <= 5, "there should be three to five starter layouts")
+check(sorted(order) == sorted(ns_layouts.keys()), "layoutOrder and layouts name different layouts")
+names = [ns_layouts[k].name for k in order]
+check(len(names) == len(set(names)), "two starter layouts share a name")
+PLACED = {"UIParent", "PlayerFrame", "PlayerCastingBarFrame", "MinimapCluster", "MicroMenuContainer",
+          "MainActionBar", "MultiBarBottomLeft", "MultiBarBottomRight"}
+
+
+def anchors(layout):
+    for group in (layout.actionBars.bars, layout.unitFrames, layout.systems):
+        for cfg in group.values():
+            yield cfg.anchor
+    for a in layout.endCaps.values():
+        yield a
+
+
+for key in order:
+    layout = ns_layouts[key]
+    check(re.fullmatch(r"[A-Za-z ]{1,24}", layout.name), "layout name should be plain letters: %s" % layout.name)
+    on = [k for k, v in layout.actionBars.enabled.items() if v]
+    check(layout.buttons == 12 * (1 + len(on)), "button count does not match the bars switched on: " + layout.name)
+    for bar in on:
+        placed = bar in layout.actionBars.bars
+        check(placed or bar.startswith("RightBar"), "bar switched on but not placed: %s / %s" % (layout.name, bar))
+    for bar, cfg in layout.actionBars.bars.items():
+        check(layout.actionBars.enabled[bar] is not False, "bar placed but switched off: %s / %s" % (layout.name, bar))
+    for a in anchors(layout):
+        check(a[2] in PLACED, "anchor hangs off a frame the layout does not place: %s / %s" % (layout.name, a[2]))
+        y = a[5]
+        if not isinstance(y, (int, float)):
+            check(0 < y[1] <= y[2], "a height should not shrink on a taller screen: " + layout.name)
+    for frame, values in (layout.extras or {}).items():
+        keys = {opt.key: opt for opt in options[frame].values()} if options[frame] is not None else {}
+        check(keys, "layout sets options on a frame that has none: %s / %s" % (layout.name, frame))
+        for k, v in values.items():
+            check(k in keys, "layout sets an option that does not exist: %s / %s.%s" % (layout.name, frame, k))
 
 # 4. the value store
 store_block = panel[panel.index("local NONE = {}"):panel.index("local Redraw -- the panel")]

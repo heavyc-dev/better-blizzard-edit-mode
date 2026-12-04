@@ -23,4 +23,6 @@ Frames\PartyRow.lua
 World\MinimapButtons.lua
 UI\Tooltips.lua
 Layout\Movers.lua
+Layout\Layouts.lua
+Layout\StarterLayouts.lua
 UI\EditModePanel.lua

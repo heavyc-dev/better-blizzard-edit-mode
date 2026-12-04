@@ -61,6 +61,19 @@ While Edit Mode is open, a few frames it has no place for get a blue box of thei
 target of target, focus target, loot rolls, alerts, zone objectives, totems and the ticket status. Drag
 a box to move its frame; right-click it to put the frame back where Blizzard has it.
 
+## Starter layouts
+
+Beside the layout list on Edit Mode's window is a **Starter Layouts** button: four ready-made layouts
+to start from. The one you pick is added to your layouts as an ordinary Edit Mode layout (your
+interface reloads once), so you can move anything in it, rename it or delete it.
+
+| Layout | Action buttons | |
+| --- | --- | --- |
+| Stacked | 36 | Three bars stacked at the bottom center between the gryphons; you and your target either side of the cast bar, just above. |
+| Side Bars | 60 | Stacked, with two more bars down the right edge. |
+| Party Row | 36 | Stacked, with your party side by side in the middle, under the cast bar. |
+| Minimal | 24 | Two stacked bars, no gryphons; the menu and bags show when you point at them. |
+
 ## What it does not do
 
 Anything outside Edit Mode: bags, chat, quests, nameplates, meters, keybinds.
