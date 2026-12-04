@@ -74,6 +74,15 @@ interface reloads once), so you can move anything in it, rename it or delete it.
 | Party Row | 36 | Stacked, with your party side by side in the middle, under the cast bar. |
 | Minimal | 24 | Two stacked bars, no gryphons; the menu and bags show when you point at them. |
 
+A starter layout places the bars, your frame, your target, the cast bar and the frames around them.
+Everything else is at Blizzard's default position and size, whatever your last layout had.
+
+## Quick changes
+
+Next to it, **Quick Changes** sets one size for every frame of a kind on the layout you are on, in one
+go: Frame Size (unit frames), Action Button Size, Buff And Debuff Size. Each frame keeps its own
+slider in Edit Mode. It works on your own layouts, not Blizzard's two, and reloads once.
+
 ## What it does not do
 
 Anything outside Edit Mode: bags, chat, quests, nameplates, meters, keybinds.

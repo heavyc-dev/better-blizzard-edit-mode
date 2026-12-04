@@ -204,6 +204,8 @@ local function ApplyAll()
     end
 end
 
+function ns.HasPendingChanges() return next(pending) ~= nil end
+
 local function Commit()
     for frame, keys in pairs(pending) do
         for key, value in pairs(keys) do

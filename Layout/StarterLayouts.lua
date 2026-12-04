@@ -79,8 +79,8 @@ local function SliderInfo(system, setting)
     end
 end
 
-local function EncodeFromLiveFrame(frameName, system, setting, value)
-    local frame = frameName and _G[frameName]
+local function EncodeFromLiveFrame(frame, system, setting, value)
+    if type(frame) == "string" then frame = _G[frame] end
     if not (frame and frame.GetSettingValue) then return nil end
     local okR, raw = pcall(frame.GetSettingValue, frame, setting, true)
     local okD, disp = pcall(frame.GetSettingValue, frame, setting)
@@ -433,7 +433,9 @@ ns.OnLogin(function()
         local active = ok and type(info) == "table" and info.activeLayout
         local l = active and (presets[active] or (info.layouts and info.layouts[active - #presets]))
         local name = l and l.layoutName
-        if name == added.name then
+        if added.quick then
+            ns.Print(added.quick)
+        elseif name == added.name then
             ns.Print("Layout added: %s. Move anything you like in Edit Mode.", added.name)
             if added.skipped then ns.Print("Left as they were on this client: %s.", added.skipped) end
         else
@@ -443,18 +445,103 @@ ns.OnLogin(function()
 end)
 
 -------------------------------------------------------------------------------
---  The button: beside the layout list on Edit Mode's window. Our own frame,
+--  Quick changes: one size for every frame of a kind, on the layout you are
+--  on. Edit Mode has the slider on each frame; this sets them all at once.
+--  The layout is saved the same way as above and the interface reloads.
+-------------------------------------------------------------------------------
+local QUICK = {
+    { label = "Frame Size", what = "your unit frames", system = "UnitFrame",
+      enum = "EditModeUnitFrameSetting", setting = "FrameSize", values = { 100, 110, 120, 130, 150 } },
+    { label = "Action Button Size", what = "your action bars", system = "ActionBar",
+      enum = "EditModeActionBarSetting", setting = "IconSize", values = { 70, 80, 90, 100, 110, 120 } },
+    { label = "Buff And Debuff Size", what = "your buffs and debuffs", system = "AuraFrame",
+      enum = "EditModeAuraFrameSetting", setting = "IconSize", values = { 80, 100, 120, 140 } },
+}
+ns.quickChanges = QUICK
+
+-- the frame Edit Mode has for a system, to read how it stores a slider
+local function SystemFrame(system, index)
+    local mgr = EditModeManagerFrame
+    for _, frame in ipairs(mgr and mgr.registeredSystemFrames or {}) do
+        if frame.system == system and (index == nil or frame.systemIndex == index) then return frame end
+    end
+end
+
+-- the layout you are on, if it is one of your own (Blizzard's can't be changed)
+local function OwnLayout()
+    if InCombatLockdown() then return nil, "Leave combat first." end
+    if not (C_EditMode and C_EditMode.GetLayouts and C_EditMode.SaveLayouts and Enum and Enum.EditModeSystem) then
+        return nil, "Edit Mode layouts can't be changed on this client."
+    end
+    local info, presetCount = LayoutsForSave()
+    if not info then return nil, "Edit Mode's layouts aren't ready yet. Try again in a moment." end
+    local layout = info.layouts[info.activeLayout]
+    if not layout or info.activeLayout <= presetCount then
+        return nil, "Blizzard's own layouts can't be changed. Switch to a layout of your own first: a starter layout will do."
+    end
+    return info, layout
+end
+
+function ns.QuickChange(index, value)
+    local change = QUICK[index]
+    local info, layout = OwnLayout()
+    if not (change and info) then
+        if change then ns.Print(layout) end -- the reason, when there is no layout to return
+        return false
+    end
+    local system, setting = Enum.EditModeSystem[change.system], Enum_(change.enum, change.setting)
+    local count = 0
+    if system ~= nil and setting ~= nil then
+        for _, sys in ipairs(layout.systems) do
+            if sys.system == system then
+                local frame = SystemFrame(system, sys.systemIndex)
+                local slider = SliderInfo(system, setting)
+                local wanted = value
+                if slider and slider.minValue then wanted = math.max(wanted, slider.minValue) end
+                if slider and slider.maxValue then wanted = math.min(wanted, slider.maxValue) end
+                local encoded = EncodeFromLiveFrame(frame, system, setting, wanted)
+                -- only where the frame has this slider and its stored form is known
+                for _, s in ipairs(sys.settings) do
+                    if s.setting == setting and encoded then
+                        s.value = encoded
+                        count = count + 1
+                    end
+                end
+            end
+        end
+    end
+    if count == 0 then
+        ns.Print("%s can't be set from here on this client. Each frame still has its own slider in Edit Mode.", change.label)
+        return false
+    end
+    C_EditMode.SaveLayouts(info)
+    ns.db.layoutAdded = { quick = ("%s set to %d%% on %s, in the layout %s."):format(change.label, value, change.what,
+        tostring(layout.layoutName)) }
+    Reload()
+    return true
+end
+
+-------------------------------------------------------------------------------
+--  The buttons: beside the layout list on Edit Mode's window. Our own frames,
 --  placed over the window; nothing is added to Blizzard's.
 -------------------------------------------------------------------------------
-StaticPopupDialogs["BETTERBLIZZARDEDITMODE_ADD_LAYOUT"] = {
+StaticPopupDialogs["BETTERBLIZZARDEDITMODE_CONFIRM"] = {
     text = "%s",
     button1 = ACCEPT,
     button2 = CANCEL,
-    OnAccept = function(_, key) ns.AddStarterLayout(key) end,
+    OnAccept = function(_, run) run() end,
     timeout = 0, whileDead = true, hideOnEscape = true, preferredIndex = 3,
 }
 
-local function Ask(key)
+-- changes made in Edit Mode and not saved yet do not survive the reload
+local function Unsaved()
+    local mgr = EditModeManagerFrame
+    local ok, has = pcall(function() return mgr:HasActiveChanges() end)
+    local ours = ns.HasPendingChanges and ns.HasPendingChanges()
+    return ((ok and has) or ours) and "\n\nChanges you haven't saved will be lost." or ""
+end
+
+local function AskLayout(key)
     local preset = ns.layouts[key]
     local info, why, _, exists = Ready(preset)
     if not info then
@@ -464,17 +551,30 @@ local function Ask(key)
     local text = exists
         and "Put the layout \"%s\" back as it came?\n\nThis replaces your layout of that name. Your other layouts are kept. Your interface will reload."
         or "Add the layout \"%s\" and switch to it?\n\nYour other layouts are kept. Your interface will reload."
-    StaticPopup_Show("BETTERBLIZZARDEDITMODE_ADD_LAYOUT", text:format(preset.name), nil, key)
+    StaticPopup_Show("BETTERBLIZZARDEDITMODE_CONFIRM", text:format(preset.name) .. Unsaved(), nil,
+        function() ns.AddStarterLayout(key) end)
 end
 
-local function Menu(owner)
-    if not (MenuUtil and MenuUtil.CreateContextMenu) then return end
+local function AskQuick(index, value)
+    local change = QUICK[index]
+    local info, layout = OwnLayout()
+    if not info then
+        ns.Print(layout)
+        return
+    end
+    local text = ("Set %s to %d%% on %s, in the layout \"%s\"?\n\nYour interface will reload."):format(
+        change.label, value, change.what, tostring(layout.layoutName))
+    StaticPopup_Show("BETTERBLIZZARDEDITMODE_CONFIRM", text .. Unsaved(), nil,
+        function() ns.QuickChange(index, value) end)
+end
+
+local function LayoutMenu(owner)
     MenuUtil.CreateContextMenu(owner, function(_, root)
         root:CreateTitle("Starter Layouts")
         for _, key in ipairs(ns.layoutOrder) do
             local preset = ns.layouts[key]
             local item = root:CreateButton(("%s  |cff808080%d buttons|r"):format(preset.name, preset.buttons),
-                function() Ask(key) end)
+                function() AskLayout(key) end)
             item:SetTooltip(function(tooltip)
                 GameTooltip_SetTitle(tooltip, preset.name)
                 GameTooltip_AddNormalLine(tooltip, preset.description)
@@ -483,25 +583,48 @@ local function Menu(owner)
     end)
 end
 
-ns.OnLogin(function()
-    local mgr = EditModeManagerFrame
-    local dropdown = mgr and mgr.LayoutDropdown
-    if not (dropdown and MenuUtil and MenuUtil.CreateContextMenu) then return end
-    local button = CreateFrame("Button", "BetterBlizzardEditModeLayoutsButton", UIParent, "UIPanelButtonTemplate")
-    button:SetText("Starter Layouts")
-    button:SetSize(math.max(120, button:GetTextWidth() + 24), 24)
-    button:SetPoint("LEFT", dropdown, "RIGHT", 10, 0)
+local function QuickMenu(owner)
+    MenuUtil.CreateContextMenu(owner, function(_, root)
+        root:CreateTitle("Quick Changes")
+        for index, change in ipairs(QUICK) do
+            local sub = root:CreateButton(change.label)
+            for _, value in ipairs(change.values) do
+                sub:CreateButton(value .. "%", function() AskQuick(index, value) end)
+            end
+        end
+    end)
+end
+
+local function Button(name, text, tip, menu, mgr)
+    local button = CreateFrame("Button", name, UIParent, "UIPanelButtonTemplate")
+    button:SetText(text)
+    button:SetSize(button:GetTextWidth() + 24, 24)
     button:SetFrameStrata(mgr:GetFrameStrata())
     button:SetFrameLevel(mgr:GetFrameLevel() + 10)
-    button:SetScript("OnClick", Menu)
+    button:SetScript("OnClick", menu)
     button:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-        GameTooltip_SetTitle(GameTooltip, "Starter Layouts")
-        GameTooltip_AddNormalLine(GameTooltip, "Ready-made layouts to start from. The one you pick is added to your layouts, and you can move anything in it.")
+        GameTooltip_SetTitle(GameTooltip, text)
+        GameTooltip_AddNormalLine(GameTooltip, tip)
         GameTooltip:Show()
     end)
     button:SetScript("OnLeave", GameTooltip_Hide)
     button:SetShown(mgr:IsShown())
     mgr:HookScript("OnShow", function() button:Show() end)
     mgr:HookScript("OnHide", function() button:Hide() end)
+    return button
+end
+
+ns.OnLogin(function()
+    local mgr = EditModeManagerFrame
+    local dropdown = mgr and mgr.LayoutDropdown
+    if not (dropdown and MenuUtil and MenuUtil.CreateContextMenu) then return end
+    local layouts = Button("BetterBlizzardEditModeLayoutsButton", "Starter Layouts",
+        "Ready-made layouts to start from. The one you pick is added to your layouts, and you can move anything in it.",
+        LayoutMenu, mgr)
+    layouts:SetPoint("LEFT", dropdown, "RIGHT", 10, 0)
+    local quick = Button("BetterBlizzardEditModeQuickButton", "Quick Changes",
+        "One size for every frame of a kind at once, on the layout you are on: unit frames, action buttons, buffs and debuffs.",
+        QuickMenu, mgr)
+    quick:SetPoint("LEFT", layouts, "RIGHT", 6, 0)
 end)

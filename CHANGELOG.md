@@ -5,6 +5,8 @@
 - Edit Mode: a Starter Layouts button beside the layout list, with four ready-made layouts to start
   from: Stacked (36 buttons), Side Bars (60), Party Row (36) and Minimal (24). The one you pick is
   added to your layouts as an ordinary Edit Mode layout.
+- Edit Mode: a Quick Changes button next to it sets one size for every frame of a kind on the layout
+  you are on: Frame Size, Action Button Size, Buff And Debuff Size.
 
 ## 0.9.1
 
