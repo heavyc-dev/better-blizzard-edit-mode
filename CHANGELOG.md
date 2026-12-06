@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.10.0
 
 - Edit Mode: a Starter Layouts button beside the layout list, with four ready-made layouts to start
   from: Stacked (36 buttons), Side Bars (60), Party Row (36) and Minimal (24). The one you pick is
