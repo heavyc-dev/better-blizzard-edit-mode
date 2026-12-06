@@ -133,6 +133,7 @@ end
 -------------------------------------------------------------------------------
 local NONE = {} -- stands for "no value" in pending (a mover put back, say)
 local pending = {} -- frame name -> key -> value
+local blizzardDirty, dirtyAtExit = false, false -- does Blizzard hold unsaved changes of its own?
 
 local function LayoutName()
     local mgr = EditModeManagerFrame
@@ -185,6 +186,26 @@ local function LightButtons()
     local name = attached and attached.GetName and attached:GetName()
     local revert = dialog and dialog.Buttons and dialog.Buttons.RevertChangesButton
     if revert and name and pending[name] then revert:SetEnabled(true) end
+end
+
+-- ...and put out again once our changes are saved or thrown away. Blizzard
+-- sets its buttons before we hear of a save or a revert, while ours were still
+-- held, so they were lit again for changes that are gone a moment later: Save
+-- stayed lit after saving and looked as if it needed a second press.
+local function DimButtons()
+    local mgr, dialog = EditModeManagerFrame, EditModeSystemSettingsDialog
+    if mgr and not next(pending) and not blizzardDirty then
+        if mgr.SaveChangesButton then mgr.SaveChangesButton:SetEnabled(false) end
+        if mgr.RevertAllChangesButton then mgr.RevertAllChangesButton:SetEnabled(false) end
+    end
+    local attached = dialog and dialog.attachedToSystem
+    local name = attached and attached.GetName and attached:GetName()
+    local revert = dialog and dialog.Buttons and dialog.Buttons.RevertChangesButton
+    if revert and name and not pending[name] then
+        -- back to what Blizzard would show for its own changes to this frame
+        local ok, has = pcall(function() return attached:HasActiveChanges() end)
+        if ok then revert:SetEnabled(has and true or false) end
+    end
 end
 
 function ns.SetLayoutValue(frame, key, value)
@@ -277,6 +298,7 @@ local function Discard(frame)
         if not next(pending) then return end
         wipe(pending)
     end
+    DimButtons()
     ApplyAll()
     Redraw()
 end
@@ -573,8 +595,6 @@ StaticPopupDialogs["BETTERBLIZZARDEDITMODE_UNSAVED"] = {
     timeout = 0, whileDead = true, hideOnEscape = true, preferredIndex = 3,
 }
 
-local blizzardDirty, dirtyAtExit = false, false -- does Blizzard hold unsaved changes of its own?
-
 local function Hook()
     local dialog, mgr = EditModeSystemSettingsDialog, EditModeManagerFrame
     if not (dialog and mgr) or holder then return end
@@ -599,6 +619,7 @@ local function Hook()
         EventRegistry:RegisterCallback("EditMode.SavedLayouts", function()
             SyncLayouts() -- a save may have made the layout (saving from one of Blizzard's own)
             Commit()
+            DimButtons()
             ApplyAll() -- a new layout name may have come with the save
         end, ns)
     end

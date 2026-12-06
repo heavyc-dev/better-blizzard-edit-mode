@@ -7,6 +7,8 @@
   added to your layouts as an ordinary Edit Mode layout.
 - Edit Mode: a Quick Changes button next to it sets one size for every frame of a kind on the layout
   you are on: Frame Size, Action Button Size, Buff And Debuff Size.
+- Fixed: after saving a change to one of this addon's options, Edit Mode's Save button stayed lit, as
+  if it had to be pressed a second time. The same for Revert All Changes and a frame's Revert Changes.
 
 ## 0.9.1
 

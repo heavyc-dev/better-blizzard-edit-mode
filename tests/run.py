@@ -155,9 +155,13 @@ STORE_TEST = r'''
 local saved, active, editing = { "Mine" }, "Mine", false
 ns = { db = { layoutValues = {} } }
 function wipe(t) for k in pairs(t) do t[k] = nil end return t end
+local function Button()
+    return { on = false, SetEnabled = function(self, on) self.on = on end }
+end
 EditModeManagerFrame = {
     IsShown = function() return editing end,
     GetActiveLayoutInfo = function() return { layoutName = active } end,
+    SaveChangesButton = Button(), RevertAllChangesButton = Button(),
 }
 C_EditMode = { GetLayouts = function()
     local layouts = {}
@@ -203,6 +207,25 @@ ns.SetLayoutValue("PlayerFrame", "classColor", nil)
 eq(ns.GetOption("PlayerFrame", "classColor"), true, "cleared: the default shows while pending")
 Commit()
 eq(ns.db.layoutValues.Mine.PlayerFrame.classColor, nil, "cleared: nothing kept")
+
+-- one press of Save is enough: Blizzard puts its buttons out while our change
+-- is still held (so they are lit again), then tells us it saved
+local save = EditModeManagerFrame.SaveChangesButton
+ns.SetLayoutValue("PlayerFrame", "barLength", 140)
+eq(save.on, true, "Save lit for a change of ours")
+save:SetEnabled(false)
+LightButtons()
+Commit()
+DimButtons()
+eq(save.on, false, "Save goes out after one save")
+eq(EditModeManagerFrame.RevertAllChangesButton.on, false, "Revert All goes out after one save")
+-- but not while Blizzard still holds changes of its own
+ns.SetLayoutValue("PlayerFrame", "barLength", 140)
+blizzardDirty = true
+wipe(pending)
+DimButtons()
+eq(save.on, true, "Save stays lit for Blizzard's own changes")
+blizzardDirty = false
 editing = false
 
 -- layouts: first sight only notes the names
