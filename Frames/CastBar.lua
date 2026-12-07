@@ -191,7 +191,7 @@ local function UpdateGhost()
     local bar = PlayerCastingBarFrame or CastingBarFrame
     if not bar then return end
     if ns.GetOption("PlayerCastingBarFrame", "alwaysShow") then
-        pcall(BuildGhost, bar)
+        ns.Try("CastBar ghost", BuildGhost, bar)
         if ghost then ghost:SetShown(not bar:IsVisible()) end
     elseif ghost then
         ghost:Hide()
@@ -268,7 +268,7 @@ local function HookCastBar()
         ShowIcon(self)
     end)
     if type(bar.UpdateCastTimeText) == "function" then
-        hooksecurefunc(bar, "UpdateCastTimeText", function(self) pcall(TotalTime, self) end)
+        hooksecurefunc(bar, "UpdateCastTimeText", function(self) ns.Try("CastBar time", TotalTime, self) end)
     end
     bar:HookScript("OnShow", PlaceCastTime)
     PlaceCastTime(bar)

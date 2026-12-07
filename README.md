@@ -52,8 +52,14 @@ Mode's own Save and Revert buttons save and revert them.
 - Chat: **Hide Side Buttons**. Talking head, durability figure and vehicle seat: **Hide**.
 
 Every frame's box also has **Reset Extra Options**. A renamed layout keeps its options, and a new
-layout starts with the options of the one you were on; a layout shared as an import string carries
-only Blizzard's own settings.
+layout starts with the options of the one it was made from, changes you hadn't saved yet included
+(saving from one of Blizzard's own layouts makes a new one this way). A layout shared as an import
+string carries only Blizzard's own settings: this addon's options travel as a text of their own, see
+Quick Changes below.
+
+Changes belong to the layout you made them on. Edit Mode asks before you switch layouts only when one
+of its own settings has changed, so if you switch with nothing but this addon's options unsaved, they
+are dropped and a line in chat says so.
 
 ## Moving what Edit Mode can't
 
@@ -83,9 +89,20 @@ Next to it, **Quick Changes** sets one size for every frame of a kind on the lay
 go: Frame Size (unit frames), Action Button Size, Buff And Debuff Size. Each frame keeps its own
 slider in Edit Mode. It works on your own layouts, not Blizzard's two, and reloads once.
 
+The same menu has **Copy As Text** and **Paste From Text** for this addon's options on the layout you
+are on. To hand a whole layout to someone, send them Edit Mode's own Share text and this one; they
+import the first with Edit Mode's Import and paste the second. Pasted options are changes like any
+other: Save keeps them, Revert All Changes puts things back.
+
 ## What it does not do
 
 Anything outside Edit Mode: bags, chat, quests, nameplates, meters, keybinds.
+
+## If something looks wrong
+
+`/bbem debug` lists anything the addon tripped over since you logged in, and from then on says so in
+chat as it happens (`/bbem debug` again to stop). `/bbem probe` writes notes about this client's frames
+to the addon's saved settings for a bug report.
 
 ## Tenets
 

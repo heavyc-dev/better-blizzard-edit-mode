@@ -24,6 +24,10 @@ local MOVERS = {
     { "TicketStatusFrame", "Ticket Status" },
 }
 
+-- their names, for the panel (a moved frame's place is one of a layout's values)
+ns.moverFrames = {}
+for i, def in ipairs(MOVERS) do ns.moverFrames[i] = def[1] end
+
 local original = {} -- frame -> the anchors Blizzard gave it
 local placing = false
 
@@ -61,7 +65,7 @@ local function Place(def)
 end
 
 function ns.RefreshMovers()
-    for _, def in ipairs(MOVERS) do pcall(Place, def) end
+    for _, def in ipairs(MOVERS) do ns.Try("Place " .. def[1], Place, def) end
 end
 
 -------------------------------------------------------------------------------

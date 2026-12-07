@@ -39,10 +39,10 @@ local function Apply(frame)
 end
 
 local function Each(fn)
-    for _, f in ipairs({ PlayerFrame, TargetFrame, FocusFrame }) do pcall(fn, f) end
+    for _, f in ipairs({ PlayerFrame, TargetFrame, FocusFrame }) do ns.Try("Portraits", fn, f) end
     for i = 1, 4 do
         local m = PartyFrame and PartyFrame["MemberFrame" .. i]
-        if m then pcall(fn, m) end
+        if m then ns.Try("Portraits party", fn, m) end
     end
 end
 
@@ -50,7 +50,7 @@ function ns.RefreshPortraits() Each(Apply) end
 
 ns.OnLogin(function()
     if UnitFramePortrait_Update then
-        hooksecurefunc("UnitFramePortrait_Update", function(frame) pcall(Apply, frame) end)
+        hooksecurefunc("UnitFramePortrait_Update", function(frame) ns.Try("Portraits update", Apply, frame) end)
     end
     local ev = CreateFrame("Frame")
     for _, e in ipairs({ "PLAYER_ENTERING_WORLD", "PLAYER_TARGET_CHANGED", "PLAYER_FOCUS_CHANGED",

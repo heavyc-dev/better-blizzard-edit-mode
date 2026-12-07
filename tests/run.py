@@ -4,9 +4,11 @@
 2. the toc lists every Lua file once, and nothing that isn't there
 3. the option lists are sound: each option's functions exist, keys are unique
    per frame, defaults are valid
-4. the value store behaves: changes made in Edit Mode are held until saved,
-   reverting puts them back, and values follow a layout that is renamed,
-   copied or deleted
+4. Edit Mode's life cycle (tests/lifecycle.lua): the addon's real code, driven
+   through saving, saving from one of Blizzard's layouts, reverting, switching
+   layouts and leaving, in the order Blizzard's own code does things; values
+   follow a layout that is renamed, copied or deleted; character layouts;
+   options as text; saved-settings format; caught errors
 5. the starter layouts are sound: the button count matches the bars a layout
    switches on, its own options exist on the frames it sets them for, and
    every anchor hangs off the screen or a frame the layout places
@@ -148,113 +150,23 @@ for key in order:
         for k, v in values.items():
             check(k in keys, "layout sets an option that does not exist: %s / %s.%s" % (layout.name, frame, k))
 
-# 4. the value store
-store_block = panel[panel.index("local NONE = {}"):panel.index("local Redraw -- the panel")]
-STORE_TEST = r'''
--- a pretend game: one manager window, a list of saved layouts, an active one
-local saved, active, editing = { "Mine" }, "Mine", false
-ns = { db = { layoutValues = {} } }
-function wipe(t) for k in pairs(t) do t[k] = nil end return t end
-local function Button()
-    return { on = false, SetEnabled = function(self, on) self.on = on end }
-end
-EditModeManagerFrame = {
-    IsShown = function() return editing end,
-    GetActiveLayoutInfo = function() return { layoutName = active } end,
-    SaveChangesButton = Button(), RevertAllChangesButton = Button(),
-}
-C_EditMode = { GetLayouts = function()
-    local layouts = {}
-    for i, name in ipairs(saved) do layouts[i] = { layoutName = name } end
-    return { layouts = layouts }
-end }
-local DEFAULTS = { PlayerFrame = { classColor = true, barLength = 100 } }
-local applied = 0
-ns.RefreshFrames = function() applied = applied + 1 end
-
-STORE_BLOCK
-
-local Redraw = function() end
-local function Discard(frame)
-    if frame then pending[frame] = nil else wipe(pending) end
-    ApplyAll()
-end
-local function eq(a, b, what) if a ~= b then error(what .. ": expected " .. tostring(b) .. ", got " .. tostring(a), 2) end end
-
--- defaults, and a change made outside Edit Mode is kept at once
-eq(ns.GetOption("PlayerFrame", "classColor"), true, "default")
-ns.SetLayoutValue("PlayerFrame", "barLength", 120)
-eq(ns.db.layoutValues.Mine.PlayerFrame.barLength, 120, "kept at once outside Edit Mode")
-
--- in Edit Mode a change is seen but only held
-editing = true
-ns.SetLayoutValue("PlayerFrame", "barLength", 150)
-eq(ns.GetOption("PlayerFrame", "barLength"), 150, "pending value is what is seen")
-eq(ns.db.layoutValues.Mine.PlayerFrame.barLength, 120, "pending value is not kept yet")
-
--- reverting puts it back and redraws
-Discard()
-eq(ns.GetOption("PlayerFrame", "barLength"), 120, "reverted")
-eq(applied > 0, true, "revert redraws")
-
--- saving keeps it; a value cleared in Edit Mode goes back to the default
-ns.SetLayoutValue("PlayerFrame", "barLength", 140)
-ns.SetLayoutValue("PlayerFrame", "classColor", false)
-Commit()
-eq(ns.db.layoutValues.Mine.PlayerFrame.barLength, 140, "saved")
-eq(ns.GetOption("PlayerFrame", "classColor"), false, "saved off")
-ns.SetLayoutValue("PlayerFrame", "classColor", nil)
-eq(ns.GetOption("PlayerFrame", "classColor"), true, "cleared: the default shows while pending")
-Commit()
-eq(ns.db.layoutValues.Mine.PlayerFrame.classColor, nil, "cleared: nothing kept")
-
--- one press of Save is enough: Blizzard puts its buttons out while our change
--- is still held (so they are lit again), then tells us it saved
-local save = EditModeManagerFrame.SaveChangesButton
-ns.SetLayoutValue("PlayerFrame", "barLength", 140)
-eq(save.on, true, "Save lit for a change of ours")
-save:SetEnabled(false)
-LightButtons()
-Commit()
-DimButtons()
-eq(save.on, false, "Save goes out after one save")
-eq(EditModeManagerFrame.RevertAllChangesButton.on, false, "Revert All goes out after one save")
--- but not while Blizzard still holds changes of its own
-ns.SetLayoutValue("PlayerFrame", "barLength", 140)
-blizzardDirty = true
-wipe(pending)
-DimButtons()
-eq(save.on, true, "Save stays lit for Blizzard's own changes")
-blizzardDirty = false
-editing = false
-
--- layouts: first sight only notes the names
-SyncLayouts()
-eq(ns.db.layoutValues.Mine.PlayerFrame.barLength, 140, "first sync changes nothing")
--- renamed
-saved, active = { "Renamed" }, "Renamed"
-SyncLayouts()
-eq(ns.db.layoutValues.Mine, nil, "rename: old name gone")
-eq(ns.db.layoutValues.Renamed.PlayerFrame.barLength, 140, "rename: values follow")
--- copied: a new layout starts with the values of the one you were on
-saved, active = { "Renamed", "Copy" }, "Copy"
-SyncLayouts()
-eq(ns.db.layoutValues.Copy.PlayerFrame.barLength, 140, "copy: values copied")
-ns.db.layoutValues.Copy.PlayerFrame.barLength = 110
-eq(ns.db.layoutValues.Renamed.PlayerFrame.barLength, 140, "copy: its own table")
--- deleted
-saved, active = { "Copy" }, "Copy"
-SyncLayouts()
-eq(ns.db.layoutValues.Renamed, nil, "delete: values go")
-eq(ns.db.layoutValues.Copy.PlayerFrame.barLength, 110, "delete: the others stay")
-'''
-S = lupa.LuaRuntime()
-try:
-    # the block's own Discard needs the panel; the test supplies a plain one
-    block = store_block[:store_block.index("local function Discard(frame)")] if "local function Discard(frame)" in store_block else store_block
-    S.execute(STORE_TEST.replace("STORE_BLOCK", block))
-except Exception as e:  # noqa: BLE001 - report any Lua failure as a test failure
-    failures.append("value store: %s" % e)
+# 4. Edit Mode's life cycle: the real Core/Init.lua and UI/EditModePanel.lua, run
+# against a pretend Edit Mode that follows Blizzard's own step by step
+# (tests/lifecycle.lua). Every scenario is run with the two things Blizzard's
+# source leaves open each way round.
+lifecycle = read(os.path.join(ROOT, "tests", "lifecycle.lua"))
+for reverse in (False, True):
+    for event_on_save in (False, True):
+        S = lupa.LuaRuntime()
+        S.execute(stub.replace("ns = {}", "LISTS = {}", 1).replace("ns.", "LISTS."))
+        S.globals().INIT_SRC = sources["Core\\Init.lua"]
+        S.globals().PANEL_SRC = sources["UI\\EditModePanel.lua"]
+        try:
+            S.execute(lifecycle)
+            S.globals().RunScenarios(S.table_from({"reverse": reverse, "eventOnSave": event_on_save}))
+        except Exception as e:  # noqa: BLE001 - report any Lua failure as a test failure
+            failures.append("life cycle (listeners %s, event on save %s): %s" % (
+                "reversed" if reverse else "in order", "yes" if event_on_save else "no", e))
 
 if failures:
     print("FAILED (%d)" % len(failures))

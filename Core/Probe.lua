@@ -66,7 +66,7 @@ end
 
 function ns.Probe()
     local out = { ("client %s build %s"):format(tostring(select(4, GetBuildInfo())), tostring(select(2, GetBuildInfo()))) }
-    if ns.lengthError then out[#out + 1] = "lengthError: " .. ns.lengthError end
+    for _, line in ipairs(ns.errorOrder) do out[#out + 1] = ("ERROR x%d %s"):format(ns.errors[line], line) end
     -- frames that might want moving: are they there, and does Edit Mode know them?
     for _, name in ipairs({ "LootFrame", "GroupLootContainer", "DurabilityFrame", "VehicleSeatIndicator",
         "ZoneAbilityFrame", "ExtraAbilityContainer", "ExtraActionBarFrame", "ObjectiveTrackerFrame",

@@ -48,7 +48,7 @@ function ns.RefreshAuraTimers()
     pending = true
     C_Timer.After(0, function()
         pending = nil
-        for _, name in ipairs(FRAMES) do pcall(Apply, name) end
+        for _, name in ipairs(FRAMES) do ns.Try("Auras " .. name, Apply, name) end
     end)
 end
 

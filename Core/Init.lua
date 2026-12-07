@@ -1,6 +1,7 @@
 -------------------------------------------------------------------------------
 --  Better Blizzard Edit Mode - Core
---  Namespace, saved settings, login callbacks, combat-safe queue, slash command.
+--  Namespace, saved settings, login callbacks, combat-safe queue, caught errors,
+--  slash command.
 --
 --  Every option lives in Edit Mode, on the frame it belongs to, kept per Edit
 --  Mode layout (UI/EditModePanel.lua). There is no options panel.
@@ -9,6 +10,26 @@ local ADDON, ns = ...
 
 function ns.Print(msg, ...)
     print("|cffffd200Better Blizzard Edit Mode|r: " .. string.format(msg, ...))
+end
+
+-------------------------------------------------------------------------------
+--  Caught errors. Work done on Blizzard's frames runs through ns.Try so that
+--  one frame this client builds differently cannot break the rest. What it
+--  catches is kept for the session (each different error once, with a count),
+--  shown by /bbem debug and written out by /bbem probe.
+-------------------------------------------------------------------------------
+ns.errors, ns.errorOrder = {}, {} -- "what: message" -> times seen; and in order of first sight
+
+function ns.Try(what, fn, ...)
+    local ok, a, b = pcall(fn, ...)
+    if ok then return true, a, b end
+    local line = ("%s: %s"):format(tostring(what), tostring(a))
+    if not ns.errors[line] then
+        ns.errorOrder[#ns.errorOrder + 1] = line
+        if ns.db and ns.db.debug then ns.Print("|cffff6060error|r %s", line) end
+    end
+    ns.errors[line] = (ns.errors[line] or 0) + 1
+    return false, a
 end
 
 -------------------------------------------------------------------------------
@@ -31,6 +52,22 @@ end
 -------------------------------------------------------------------------------
 local initCallbacks = {}
 function ns.OnLogin(fn) initCallbacks[#initCallbacks + 1] = fn end
+
+-------------------------------------------------------------------------------
+--  Saved settings carry the number of the format they are in (`schema`), the
+--  account's (BetterBlizzardEditModeDB) and each character's
+--  (BetterBlizzardEditModeCharDB) separately. A change to the format adds a
+--  step here that brings older settings up to it, and raises the number.
+--  Settings written by a newer version than this one are left exactly as
+--  they are.
+--
+--    account 1  features from before 0.9 undone (UndoRemovedFeatures)
+--    character 1  the character's own layouts keep their options with the
+--                 character; before, they were with the account's, under
+--                 the layout's name (taken over in UI/EditModePanel.lua,
+--                 once the game has told us which layouts are whose)
+-------------------------------------------------------------------------------
+ns.SCHEMA = 1
 
 -- Earlier versions had features outside Edit Mode (one bag window, nameplate
 -- fading, health numbers held on screen in combat) that changed game settings.
@@ -57,11 +94,19 @@ ev:RegisterEvent("PLAYER_REGEN_ENABLED")
 ev:SetScript("OnEvent", function(_, event, arg1)
     if event == "ADDON_LOADED" and arg1 == ADDON then
         BetterBlizzardEditModeDB = BetterBlizzardEditModeDB or {}
-        ns.db = BetterBlizzardEditModeDB
+        BetterBlizzardEditModeCharDB = BetterBlizzardEditModeCharDB or {}
+        ns.db, ns.cdb = BetterBlizzardEditModeDB, BetterBlizzardEditModeCharDB
         if type(ns.db.layoutValues) ~= "table" then ns.db.layoutValues = {} end
+        if type(ns.cdb.layoutValues) ~= "table" then ns.cdb.layoutValues = {} end
         ns.db.probe = nil -- support notes: read once, then gone
     elseif event == "PLAYER_LOGIN" then
-        pcall(UndoRemovedFeatures)
+        local schema = tonumber(ns.db.schema) or 0
+        if schema < 1 then
+            ns.Try("UndoRemovedFeatures", UndoRemovedFeatures)
+            ns.db.schema = 1
+        elseif schema > ns.SCHEMA then
+            ns.Print("Your settings were saved by a newer version of this addon. They are left as they are; update the addon to be sure they are read right.")
+        end
         for _, fn in ipairs(initCallbacks) do
             local ok, err = pcall(fn)
             if not ok then geterrorhandler()(err) end
@@ -79,6 +124,7 @@ end)
 
 -------------------------------------------------------------------------------
 --  /bbem             where the options are
+--  /bbem debug       show errors the addon caught, and say so as they happen
 --  /bbem probe       support: notes on this client's frames, saved on /reload
 -------------------------------------------------------------------------------
 SLASH_BETTERBLIZZARDEDITMODE1 = "/bbem"
@@ -88,6 +134,18 @@ SlashCmdList.BETTERBLIZZARDEDITMODE = function(msg)
         -- say what went wrong rather than leaving the command sitting in the chat box
         local ok, err = pcall(ns.Probe)
         if not ok then ns.Print("Probe failed: %s", tostring(err)) end
+    elseif cmd == "debug" then
+        ns.db.debug = not ns.db.debug or nil
+        ns.Print(ns.db.debug and "Debug on: errors the addon catches are shown here as they happen. /bbem debug again to stop."
+            or "Debug off.")
+        if #ns.errorOrder == 0 then
+            ns.Print("Nothing has gone wrong since you logged in.")
+        else
+            ns.Print("Caught since you logged in:")
+            for _, line in ipairs(ns.errorOrder) do
+                print(("  %s  |cff808080x%d|r"):format(line, ns.errors[line]))
+            end
+        end
     else
         ns.Print("Open Edit Mode (Esc > Edit Mode) and click a frame: its extra options are in its settings box.")
     end

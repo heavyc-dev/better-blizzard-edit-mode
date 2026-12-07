@@ -8,6 +8,12 @@
 --  own Save and Revert buttons, and kept per Edit Mode layout: the game's
 --  layout data only takes its own settings, so ours live in the addon's
 --  settings under the layout's name and change with it when you switch.
+--
+--  What is hooked here, and why at those points, follows Blizzard's
+--  Blizzard_EditMode/Shared/EditModeManager.lua and EditModeDialogs.lua (the
+--  `forever` branch of github.com/Gethe/wow-ui-source). tests/lifecycle.lua
+--  plays those functions back in the same order; docs/RELEASE_CHECKLIST.md
+--  says what to look at when Blizzard changes them.
 -------------------------------------------------------------------------------
 local _, ns = ...
 
@@ -130,20 +136,59 @@ end
 --
 --  Blizzard's buttons are only switched on (and listened to); none of
 --  Blizzard's own change-tracking is written to.
+--
+--  Values are kept under the layout's name. Edit Mode keeps a name to one
+--  layout among those a character sees, but two characters can each have a
+--  layout of their own with the same name: an account layout's values (and
+--  those for Blizzard's own layouts) are in the account's settings, a
+--  character layout's in that character's.
 -------------------------------------------------------------------------------
 local NONE = {} -- stands for "no value" in pending (a mover put back, say)
 local pending = {} -- frame name -> key -> value
+local pendingFor -- the layout they were made on, while there are any: { name, char }
+local carried -- what Revert All just threw away, for a layout made in the same breath: { values, name, at, saving }
 local blizzardDirty, dirtyAtExit = false, false -- does Blizzard hold unsaved changes of its own?
 
-local function LayoutName()
+local function IsCharacterLayout(info)
+    local character = Enum and Enum.EditModeLayoutType and Enum.EditModeLayoutType.Character
+    return character ~= nil and info.layoutType == character
+end
+
+-- the layout Edit Mode is on: its name, and whether it is the character's own
+local function Active()
     local mgr = EditModeManagerFrame
     local ok, info = pcall(function() return mgr:GetActiveLayoutInfo() end)
-    return ok and info and info.layoutName or "Default"
+    if not (ok and info and info.layoutName) then return "Default", false end
+    return info.layoutName, IsCharacterLayout(info)
 end
 
 local function Editing()
     local mgr = EditModeManagerFrame
     return (mgr and mgr:IsShown()) and true or false
+end
+
+local function Copy(t)
+    if type(t) ~= "table" then return t end
+    local c = {}
+    for k, v in pairs(t) do c[k] = Copy(v) end
+    return c
+end
+
+-- every layout's values, the account's or the character's
+local function Values(char)
+    return char and ns.cdb.layoutValues or ns.db.layoutValues
+end
+
+-- one layout's values (nil when it has none). Before character layouts had
+-- their values with the character they were with the account's, under the
+-- same name: taken over the first time they are asked for.
+local function Kept(name, char)
+    if not char then return ns.db.layoutValues[name] end
+    local own = ns.cdb.layoutValues
+    if own[name] == nil and (ns.cdb.schema or 0) < 1 and ns.db.layoutValues[name] ~= nil then
+        own[name] = Copy(ns.db.layoutValues[name])
+    end
+    return own[name]
 end
 
 function ns.GetLayoutValue(frame, key)
@@ -152,7 +197,7 @@ function ns.GetLayoutValue(frame, key)
         if p[key] == NONE then return nil end
         return p[key]
     end
-    local l = ns.db.layoutValues[LayoutName()]
+    local l = Kept(Active())
     return l and l[frame] and l[frame][key]
 end
 
@@ -166,11 +211,20 @@ function ns.GetOption(frame, key)
     return value
 end
 
-local function Store(frame, key, value)
-    local all, name = ns.db.layoutValues, LayoutName()
+-- kept for the layout given, else for the one Edit Mode is on
+local function Store(frame, key, value, name, char)
+    if name == nil then name, char = Active() end
+    Kept(name, char) -- (an older character layout's values are taken over before one is changed)
+    local all = Values(char)
     all[name] = all[name] or {}
     all[name][frame] = all[name][frame] or {}
     all[name][frame][key] = value
+end
+
+-- a layout's values, set whole (a starter layout's, as it is added)
+function ns.SetLayoutExtras(name, char, values)
+    ns.db.layoutValues[name], ns.cdb.layoutValues[name] = nil, nil -- one of this name is replaced, whoever's it was
+    Values(char)[name] = Copy(values)
 end
 
 -- Save / Revert All on Edit Mode's window, Revert Changes in the frame's box:
@@ -188,10 +242,10 @@ local function LightButtons()
     if revert and name and pending[name] then revert:SetEnabled(true) end
 end
 
--- ...and put out again once our changes are saved or thrown away. Blizzard
--- sets its buttons before we hear of a save or a revert, while ours were still
--- held, so they were lit again for changes that are gone a moment later: Save
--- stayed lit after saving and looked as if it needed a second press.
+-- ...and put out again once our changes are saved or thrown away, unless
+-- Blizzard holds changes of its own. (Blizzard sets its buttons while a revert
+-- is under way, when ours are still held, so they are lit again for changes
+-- that are gone a moment later.)
 local function DimButtons()
     local mgr, dialog = EditModeManagerFrame, EditModeSystemSettingsDialog
     if mgr and not next(pending) and not blizzardDirty then
@@ -210,6 +264,11 @@ end
 
 function ns.SetLayoutValue(frame, key, value)
     if not Editing() then return Store(frame, key, value) end
+    if not next(pending) then
+        local name, char = Active()
+        pendingFor = { name = name, char = char }
+    end
+    carried = nil -- a new change: what was thrown away before is history
     pending[frame] = pending[frame] or {}
     pending[frame][key] = value == nil and NONE or value
     LightButtons()
@@ -221,72 +280,24 @@ local APPLY = { "RefreshBarLength", "RefreshFrames", "RefreshParts", "RefreshAct
                 "RefreshTooltips", "RefreshMinimapButtons", "RefreshStatusBars", "RefreshAuraSize" }
 local function ApplyAll()
     for _, fn in ipairs(APPLY) do
-        if ns[fn] then pcall(ns[fn]) end
+        if ns[fn] then ns.Try(fn, ns[fn]) end
     end
 end
 
 function ns.HasPendingChanges() return next(pending) ~= nil end
 
+-- held changes kept: for the layout they were made on, whichever Edit Mode is
+-- on by now
 local function Commit()
+    local at = pendingFor or {}
     for frame, keys in pairs(pending) do
         for key, value in pairs(keys) do
-            if value == NONE then Store(frame, key, nil) else Store(frame, key, value) end
+            if value == NONE then value = nil end
+            Store(frame, key, value, at.name, at.char)
         end
     end
     wipe(pending)
-end
-
--------------------------------------------------------------------------------
---  Our values are kept under the layout's name, so they have to follow what
---  happens to layouts in Edit Mode: a renamed layout keeps its values, a new
---  layout starts with the values of the one you were on (Blizzard starts it
---  as a copy of that one too), a deleted layout's values go. Worked out by
---  comparing the saved layouts' names with the last time we looked.
---  (A layout shared as an import string carries only Blizzard's settings.)
--------------------------------------------------------------------------------
-local known, lastActive -- the saved layouts' names as last seen; the layout active then
-
-local function LayoutNames()
-    local ok, info = pcall(C_EditMode.GetLayouts)
-    if not ok or type(info) ~= "table" or type(info.layouts) ~= "table" then return nil end
-    local set = {}
-    for _, l in ipairs(info.layouts) do
-        if l.layoutName then set[l.layoutName] = true end
-    end
-    return set
-end
-
-local function Copy(t)
-    if type(t) ~= "table" then return t end
-    local c = {}
-    for k, v in pairs(t) do c[k] = Copy(v) end
-    return c
-end
-
-local function SyncLayouts()
-    local now = LayoutNames()
-    if not now then return end
-    local all = ns.db.layoutValues
-    if known then
-        local added, removed = {}, {}
-        for name in pairs(now) do
-            if not known[name] then added[#added + 1] = name end
-        end
-        for name in pairs(known) do
-            if not now[name] then removed[#removed + 1] = name end
-        end
-        if #added == 1 and #removed == 1 then -- renamed
-            if all[added[1]] == nil then all[added[1]] = all[removed[1]] end
-            all[removed[1]] = nil
-        elseif #added == 1 and #removed == 0 then -- new
-            if all[added[1]] == nil and lastActive and all[lastActive] then
-                all[added[1]] = Copy(all[lastActive])
-            end
-        else -- deleted
-            for _, name in ipairs(removed) do all[name] = nil end
-        end
-    end
-    known, lastActive = now, LayoutName()
+    pendingFor = nil
 end
 
 local Redraw -- the panel, defined below: shows the values again
@@ -298,9 +309,243 @@ local function Discard(frame)
         if not next(pending) then return end
         wipe(pending)
     end
+    if not next(pending) then pendingFor = nil end
     DimButtons()
     ApplyAll()
     Redraw()
+end
+
+-------------------------------------------------------------------------------
+--  Our values are kept under the layout's name, so they have to follow what
+--  happens to layouts in Edit Mode: a renamed layout keeps its values, a new
+--  layout starts with the values of the one it was made from (Blizzard starts
+--  it as a copy of that one too), a deleted layout's values go. Worked out by
+--  comparing the saved layouts' names with the last time we looked.
+--
+--  Blizzard makes a layout in this order (EditModeManager.lua, MakeNewLayout):
+--  revert all changes, then save the new layout, which was copied earlier
+--  with the unsaved changes in it. That is what saving from one of Blizzard's
+--  own layouts does. So the changes of ours that the revert threw away are
+--  kept aside (`carried`) and, if a save follows at once, go into the new
+--  layout too.
+--
+--  (A layout imported from a string carries only Blizzard's settings: ours
+--  have their own text, see ExportExtras below.)
+-------------------------------------------------------------------------------
+local known, lastActive -- saved layouts as last seen: name -> "a" (account) / "c" (character); the layout active then
+local copyFrom -- the layout Blizzard's new-layout box was opened for; false for an import (made from none)
+
+local function Layouts()
+    local ok, info = pcall(C_EditMode.GetLayouts)
+    if not ok or type(info) ~= "table" or type(info.layouts) ~= "table" then return nil end
+    local set = {}
+    for _, l in ipairs(info.layouts) do
+        if l.layoutName then set[l.layoutName] = IsCharacterLayout(l) and "c" or "a" end
+    end
+    return set
+end
+
+local function SyncLayouts()
+    local now = Layouts()
+    if not now then return end
+    if not known then
+        -- first sight: just note the names. The game has told us whose each
+        -- layout is, so the character's older ones can all be taken over now.
+        for name, kind in pairs(now) do
+            if kind == "c" then Kept(name, true) end
+        end
+        ns.cdb.schema = 1
+    else
+        local added, removed = {}, {}
+        for name in pairs(now) do
+            if not known[name] then added[#added + 1] = name end
+        end
+        for name in pairs(known) do
+            if not now[name] then removed[#removed + 1] = name end
+        end
+        if #added == 1 and #removed == 1 then -- renamed
+            local from, to = removed[1], added[1]
+            local values = Values(known[from] == "c")[from]
+            Values(known[from] == "c")[from] = nil
+            Values(now[to] == "c")[to] = values
+            if pendingFor and pendingFor.name == from then
+                pendingFor = { name = to, char = now[to] == "c" }
+            end
+        elseif #added == 1 and #removed == 0 then -- new
+            local to, from, fromChar = added[1], copyFrom, nil
+            if from == nil and lastActive then from, fromChar = lastActive.name, lastActive.char end
+            if fromChar == nil then fromChar = from and known[from] == "c" end
+            local values = from and Copy(Kept(from, fromChar)) or {}
+            if from and carried and carried.name == from and (carried.saving or carried.at == GetTime()) then
+                for frame, keys in pairs(carried.values) do
+                    values[frame] = values[frame] or {}
+                    for key, value in pairs(keys) do
+                        if value == NONE then value = nil end
+                        values[frame][key] = Copy(value)
+                    end
+                end
+            end
+            Values(now[to] == "c")[to] = next(values) and values or nil
+            carried = nil
+        else -- deleted
+            for _, name in ipairs(removed) do Values(known[name] == "c")[name] = nil end
+        end
+        if #added > 0 then copyFrom = nil end
+    end
+    known = now
+    local name, char = Active()
+    lastActive = { name = name, char = char }
+end
+
+-- Changes are held for the layout they were made on. Edit Mode only asks
+-- before switching layouts when it has changes of its own, so ours can be
+-- left behind by a switch: they go, as Blizzard's do when you answer
+-- "Switch", and we say so.
+local function LeftBehind()
+    if not pendingFor then return false end
+    local name, char = Active()
+    if pendingFor.name == name and pendingFor.char == char then return false end
+    wipe(pending)
+    pendingFor = nil
+    DimButtons()
+    ns.Print("You switched layouts with changes to this addon's options not saved: they were dropped.")
+    return true
+end
+
+-------------------------------------------------------------------------------
+--  A layout's values as a line of text, to hand on along with the layout
+--  (Edit Mode's own share text has room for Blizzard's settings only).
+--
+--    !BBEM1!PlayerFrame:barLength=120,classColor=0;UIErrorsFrame:pos=0.0/-140.5
+--
+--  A switch is 1 or 0, a slider its number, a choice its value, a moved
+--  frame's place x/y. Only what differs from the default is written. Reading
+--  one takes what it knows and is in range, and leaves the rest out.
+-------------------------------------------------------------------------------
+local TEXT_MARK = "!BBEM1!"
+local OPTION = {} -- frame name -> key -> option
+for name, list in pairs(OPTIONS) do
+    OPTION[name] = {}
+    for _, opt in ipairs(list) do OPTION[name][opt.key] = opt end
+end
+local POS = { key = "pos", kind = "pos" }
+for _, name in ipairs(ns.moverFrames or {}) do
+    OPTION[name] = OPTION[name] or {}
+    OPTION[name].pos = POS
+end
+
+local function Sorted(t)
+    local keys = {}
+    for k in pairs(t) do keys[#keys + 1] = k end
+    table.sort(keys)
+    return keys
+end
+
+local function ToText(opt, value)
+    if opt.kind == "check" then return value and "1" or "0" end
+    if opt.kind == "slider" then return type(value) == "number" and ("%d"):format(value) or nil end
+    if opt.kind == "choice" then return type(value) == "string" and value or nil end
+    if opt.kind == "pos" and type(value) == "table" and tonumber(value.x) and tonumber(value.y) then
+        return ("%.1f/%.1f"):format(value.x, value.y)
+    end
+end
+
+local function FromText(opt, raw)
+    if opt.kind == "check" then
+        if raw == "1" then return true elseif raw == "0" then return false end
+    elseif opt.kind == "slider" then
+        local n = tonumber(raw)
+        if n and n >= opt.min and n <= opt.max then
+            return opt.min + math.floor((n - opt.min) / opt.step + 0.5) * opt.step
+        end
+    elseif opt.kind == "choice" then
+        for _, c in ipairs(opt.choices) do
+            if c[1] == raw then return raw end
+        end
+    elseif opt.kind == "pos" then
+        local x, y = raw:match("^(%-?[%d%.]+)/(%-?[%d%.]+)$")
+        x, y = tonumber(x), tonumber(y)
+        if x and y and math.abs(x) <= 10000 and math.abs(y) <= 10000 then return { x = x, y = y } end
+    end
+end
+
+local function Same(a, b)
+    if type(a) == "table" and type(b) == "table" then
+        return math.abs(a.x - b.x) < 0.05 and math.abs(a.y - b.y) < 0.05
+    end
+    return a == b
+end
+
+-- the layout you are on, as you see it now (changes not saved yet included)
+function ns.ExportExtras()
+    local frames = {}
+    for _, name in ipairs(Sorted(OPTION)) do
+        local parts = {}
+        for _, key in ipairs(Sorted(OPTION[name])) do
+            local opt, value = OPTION[name][key], ns.GetLayoutValue(name, key)
+            if value ~= nil and not Same(value, opt.default) then
+                local text = ToText(opt, value)
+                if text then parts[#parts + 1] = key .. "=" .. text end
+            end
+        end
+        if #parts > 0 then frames[#frames + 1] = name .. ":" .. table.concat(parts, ",") end
+    end
+    return TEXT_MARK .. table.concat(frames, ";")
+end
+
+-- Reads such a text: frame -> key -> value, and how many entries were left
+-- out as unknown or out of range. nil if it is not one of ours.
+local function ParseExtras(text)
+    if type(text) ~= "string" then return nil end
+    text = text:match("^%s*(.-)%s*$")
+    if text:sub(1, #TEXT_MARK) ~= TEXT_MARK then return nil end
+    local values, left = {}, 0
+    for entry in text:sub(#TEXT_MARK + 1):gmatch("[^;]+") do
+        local name, rest = entry:match("^%s*([%w_]+):(.*)$")
+        if name and OPTION[name] then
+            for key, raw in rest:gmatch("([%w_]+)=([^,]*)") do
+                local opt = OPTION[name][key]
+                local value
+                if opt then value = FromText(opt, raw) end
+                if value ~= nil then
+                    values[name] = values[name] or {}
+                    values[name][key] = value
+                else
+                    left = left + 1
+                end
+            end
+        else
+            left = left + 1
+        end
+    end
+    return values, left
+end
+
+-- Makes the layout you are on match the text: what the text has is set, every
+-- other option goes back to its default. In Edit Mode these are changes like
+-- any other, held until Save. Returns how many options changed and how many
+-- entries were left out; or nil if the text is not one of ours.
+function ns.ImportExtras(text)
+    local values, left = ParseExtras(text)
+    if not values then return nil end
+    local changed = 0
+    for name, opts in pairs(OPTION) do
+        for key, opt in pairs(opts) do
+            local want = values[name] and values[name][key]
+            if want ~= nil and Same(want, opt.default) then want = nil end
+            local have = ns.GetLayoutValue(name, key)
+            if have ~= nil and Same(have, opt.default) then have = nil end
+            if not Same(want, have) then
+                ns.SetLayoutValue(name, key, want)
+                changed = changed + 1
+            end
+        end
+    end
+    if changed > 0 then
+        ApplyAll()
+        Redraw()
+    end
+    return changed, left
 end
 
 -------------------------------------------------------------------------------
@@ -609,26 +854,68 @@ local function Hook()
     if type(dialog.UpdateButtons) == "function" then hooksecurefunc(dialog, "UpdateButtons", LightButtons) end
     dialog:HookScript("OnHide", function() holder:Hide() end)
 
-    -- layouts renamed, made or deleted (first sight of them: just note the names)
+    -- layouts renamed, made, deleted or switched (first sight of them: just
+    -- note the names)
     local layouts = CreateFrame("Frame")
     layouts:RegisterEvent("EDIT_MODE_LAYOUTS_UPDATED")
-    layouts:SetScript("OnEvent", SyncLayouts)
+    layouts:SetScript("OnEvent", function()
+        SyncLayouts()
+        if LeftBehind() then
+            ApplyAll()
+            Redraw()
+        end
+    end)
+    -- which layout a new one is being made from: Blizzard's box for naming it
+    -- is opened with that layout, and the import box with none
+    local naming = EditModeLayoutDialog
+    if naming and type(naming.ShowNewLayoutDialog) == "function" then
+        hooksecurefunc(naming, "ShowNewLayoutDialog", function(_, info)
+            copyFrom = type(info) == "table" and info.layoutName or nil
+        end)
+    end
+    if type(mgr.ShowImportLayoutDialog) == "function" then
+        hooksecurefunc(mgr, "ShowImportLayoutDialog", function() copyFrom = false end)
+    end
 
-    -- Edit Mode's own Save and Revert
+    -- Edit Mode's own Save. Ours are kept as Blizzard's save starts: the first
+    -- thing SaveLayouts does is PrepareSystemsForSave, and nothing else calls
+    -- it. Not when "EditMode.SavedLayouts" is announced at its end: Blizzard's
+    -- own "Save and Switch" listens to that too and may be told first, and
+    -- then Edit Mode is already on another layout.
+    local function Saving()
+        -- a save straight after a revert is Blizzard making a layout; any
+        -- other time, what the revert threw away is gone for good
+        if carried then
+            if carried.at == GetTime() then carried.saving = true else carried = nil end
+        end
+        Commit()
+    end
+    local early = type(mgr.PrepareSystemsForSave) == "function"
+    if early then hooksecurefunc(mgr, "PrepareSystemsForSave", Saving) end
     if EventRegistry and EventRegistry.RegisterCallback then
         EventRegistry:RegisterCallback("EditMode.SavedLayouts", function()
-            SyncLayouts() -- a save may have made the layout (saving from one of Blizzard's own)
-            Commit()
+            if not early then Saving() end
+            SyncLayouts() -- a save may have made, renamed or deleted a layout
             DimButtons()
             ApplyAll() -- a new layout name may have come with the save
         end, ns)
     end
     for method, fn in pairs({
-        -- the Revert All button. (Blizzard also runs this every time Edit Mode
-        -- closes, by which point it has marked Edit Mode inactive: that case is
-        -- the OnHide below.)
+        -- Blizzard runs this as the first step of making a layout, so what
+        -- is thrown away is kept aside for a moment (see SyncLayouts). (And
+        -- every time Edit Mode closes, by which point it has marked Edit Mode
+        -- inactive: that case is the OnHide below.)
         RevertAllChanges = function(self)
-            if self.editModeActive ~= false then Discard() end
+            if self.editModeActive == false then return end
+            if pendingFor and next(pending) then
+                local values = {}
+                for frame, keys in pairs(pending) do
+                    values[frame] = {}
+                    for key, value in pairs(keys) do values[frame][key] = value end
+                end
+                carried = { values = values, name = pendingFor.name, at = GetTime() }
+            end
+            Discard()
         end,
         RevertSystemChanges = function(_, systemFrame)
             local name = systemFrame and systemFrame.GetName and systemFrame:GetName()
@@ -645,11 +932,20 @@ local function Hook()
     }) do
         if type(mgr[method]) == "function" then hooksecurefunc(mgr, method, fn) end
     end
+    -- The Revert All button itself does not come through the hook above:
+    -- Blizzard fixes the button's handler when the window loads
+    -- (GenerateClosure(self.RevertAllChanges, self)), so a click runs
+    -- Blizzard's function as it was then. Its click is hooked instead.
+    local revertAll = mgr.RevertAllChangesButton
+    if revertAll and revertAll.HookScript then revertAll:HookScript("OnClick", function() Discard() end) end
     -- Left Edit Mode with changes of ours still unsaved. If Blizzard had
     -- unsaved changes of its own it has already asked, and the answer was not
     -- "save" (that would have saved ours too): put ours back as well. If it
     -- had none, nobody has asked: ask.
     mgr:HookScript("OnHide", function()
+        -- hidden for a moment with Edit Mode still on (Blizzard does this while
+        -- another window needs the screen): nothing has ended
+        if type(mgr.IsEditModeLocked) == "function" and mgr:IsEditModeLocked() then return end
         local asked = blizzardDirty or dirtyAtExit
         blizzardDirty, dirtyAtExit = false, false
         if not next(pending) then return end

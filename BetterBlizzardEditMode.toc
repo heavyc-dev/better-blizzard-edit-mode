@@ -6,6 +6,7 @@
 ## Version: @project-version@
 ## X-Curse-Project-ID: 1849905
 ## SavedVariables: BetterBlizzardEditModeDB
+## SavedVariablesPerCharacter: BetterBlizzardEditModeCharDB
 ## IconTexture: Interface\AddOns\BetterBlizzardEditMode\media\BetterBlizzardEditMode_logo_512.png
 
 Core\Init.lua

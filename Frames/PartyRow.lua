@@ -150,14 +150,14 @@ local function Layout()
             pf:SetSize(partySize[1], partySize[2])
             partySize = nil
         end
-        pcall(Arm, false)
+        ns.Try("PartyRow arm", Arm, false)
         return
     end
     local shown = {}
     for _, f in ipairs(members) do
         -- kept up in a raid: the game shows it a moment after this runs
         if f:IsShown() or (forced and UnitExists(Unit(f))) then shown[#shown + 1] = f end
-        if forced then pcall(Fill, f) end
+        if forced then ns.Try("PartyRow fill", Fill, f) end
     end
     if #shown == 0 then return end
 
@@ -201,7 +201,7 @@ local function Layout()
     pf:SetSize(blockW / k, blockH / k)
     placing = false
     if not on then
-        pcall(Arm, false)
+        ns.Try("PartyRow arm", Arm, false)
         return
     end
     -- the same row, for the secure handler to restore during a fight: the shown
@@ -211,7 +211,7 @@ local function Layout()
     for _, f in ipairs(members) do
         if not seen[f] then list[#list + 1] = f end
     end
-    pcall(Arm, true, list, w, gap, fx, anchor, relPoint, ax, ay + fy * blockH)
+    ns.Try("PartyRow arm", Arm, true, list, w, gap, fx, anchor, relPoint, ax, ay + fy * blockH)
 end
 
 local function Queue()

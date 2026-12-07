@@ -270,7 +270,7 @@ ev:SetScript("OnEvent", function(_, event)
     end
     if event == "GROUP_ROSTER_UPDATE" or event == "PLAYER_ENTERING_WORLD" or event == "UNIT_LEVEL"
         or event == "PLAYER_LEVEL_UP" then
-        C_Timer.After(0, function() pcall(UpdatePartyLevels) end)
+        C_Timer.After(0, function() ns.Try("PartyLevels", UpdatePartyLevels) end)
     end
 end)
 
@@ -284,8 +284,8 @@ function ns.RefreshFrames()
         if fs and fs:IsShown() and mode ~= "blizzard" and unit and UnitExists(unit) and not UnitIsDeadOrGhost(unit) then
             local f = bar:GetParent()
             while f and not f.healthbar do f = f:GetParent() end
-            pcall(Write, fs, unit, (f and f.healthbar == bar) and true or false, mode)
+            ns.Try("BarText", Write, fs, unit, (f and f.healthbar == bar) and true or false, mode)
         end
     end
-    pcall(UpdatePartyLevels)
+    ns.Try("PartyLevels", UpdatePartyLevels)
 end

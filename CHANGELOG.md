@@ -1,5 +1,23 @@
 # Changelog
 
+## Unreleased
+
+- Fixed: saving from one of Blizzard's own layouts (which makes a new layout) lost the changes you had
+  just made to this addon's options. They now go into the new layout.
+- Fixed: with only this addon's options changed, switching layouts carried the changes over to the
+  layout you switched to, where Save then kept them. They now stay with the layout they were made on:
+  a switch drops them, and says so in chat.
+- Fixed: the Revert All Changes button now always puts this addon's options back too.
+- Fixed: with Blizzard's "Save and Switch", this addon's options could be saved to the layout switched
+  to instead of the one they were made on.
+- Fixed: a copy made of a layout you were not on started with the options of the layout you were on.
+  An imported layout now starts with none.
+- A character's own layouts keep this addon's options with that character, so two characters can each
+  have a layout of the same name. Existing ones are taken over as they are.
+- Quick Changes: Copy As Text and Paste From Text, for this addon's options on the layout you are on,
+  to share along with Edit Mode's own layout text.
+- `/bbem debug`: lists errors the addon caught, and reports them as they happen.
+
 ## 0.10.0
 
 - Edit Mode: a Starter Layouts button beside the layout list, with four ready-made layouts to start

@@ -213,8 +213,7 @@ function ns.RefreshBarLength()
         pending = nil
         ns.RunOutOfCombat("barLength", function()
             for name in pairs(FRAMES) do
-                local ok, err = pcall(Apply, name)
-                if not ok then ns.lengthError = tostring(err) end
+                ns.Try("BarLength " .. name, Apply, name)
             end
         end)
     end)

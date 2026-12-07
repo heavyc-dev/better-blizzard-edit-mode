@@ -414,7 +414,7 @@ function ns.AddStarterLayout(key)
     ShowBars(preset.actionBars.enabled)
 
     -- this addon's own options for the layout (they are kept under its name)
-    ns.db.layoutValues[preset.name] = DeepCopy(preset.extras or {})
+    ns.SetLayoutExtras(preset.name, layoutType == Enum.EditModeLayoutType.Character, preset.extras or {})
     ns.db.layoutAdded = { key = key, name = preset.name,
                           skipped = #skipped > 0 and table.concat(skipped, ", ") or nil }
     Reload()
@@ -583,6 +583,71 @@ local function LayoutMenu(owner)
     end)
 end
 
+-------------------------------------------------------------------------------
+--  This addon's options for the layout you are on, as text: to hand on along
+--  with the layout (Edit Mode's own Share text carries Blizzard's settings
+--  only). Copying is Ctrl+C out of a box, as an addon cannot write to the
+--  clipboard. Pasted options are changes like any other, held until Save.
+-------------------------------------------------------------------------------
+local function EditBox(dialog) return dialog.GetEditBox and dialog:GetEditBox() or dialog.editBox or dialog.EditBox end
+local function CloseBox(box) box:GetParent():Hide() end
+
+StaticPopupDialogs["BETTERBLIZZARDEDITMODE_COPY"] = {
+    text = "This addon's options on the layout \"%s\". Press Ctrl+C to copy them.\n\nEdit Mode's own Share copies the rest of the layout.",
+    button1 = CLOSE or "Close",
+    hasEditBox = 1, editBoxWidth = 260, maxLetters = 0,
+    OnShow = function(dialog, text)
+        local box = EditBox(dialog)
+        box:SetMaxLetters(0)
+        box:SetText(text or "")
+        box:HighlightText()
+        box:SetFocus()
+    end,
+    EditBoxOnEnterPressed = CloseBox,
+    EditBoxOnEscapePressed = CloseBox,
+    timeout = 0, whileDead = true, hideOnEscape = true, preferredIndex = 3,
+}
+
+local function Paste(text)
+    local changed, left = ns.ImportExtras(text)
+    if not changed then
+        ns.Print("That isn't this addon's options text. (A layout itself goes in through Edit Mode's own Import.)")
+    elseif changed == 0 then
+        ns.Print("This layout already has those options.")
+    else
+        ns.Print("%d option%s changed. Save in Edit Mode to keep them, or Revert All Changes.", changed, changed == 1 and "" or "s")
+    end
+    if left and left > 0 then
+        ns.Print("%d entr%s in the text this version doesn't know: left out.", left, left == 1 and "y is" or "ies are")
+    end
+end
+
+StaticPopupDialogs["BETTERBLIZZARDEDITMODE_PASTE"] = {
+    text = "Paste this addon's options text (Ctrl+V) to use it on the layout \"%s\".\n\nOptions the text doesn't mention go back to their defaults.",
+    button1 = ACCEPT,
+    button2 = CANCEL,
+    hasEditBox = 1, editBoxWidth = 260, maxLetters = 0,
+    OnShow = function(dialog)
+        local box = EditBox(dialog)
+        box:SetMaxLetters(0)
+        box:SetText("")
+        box:SetFocus()
+    end,
+    OnAccept = function(dialog) Paste(EditBox(dialog):GetText()) end,
+    EditBoxOnEnterPressed = function(box)
+        Paste(box:GetText())
+        CloseBox(box)
+    end,
+    EditBoxOnEscapePressed = CloseBox,
+    timeout = 0, whileDead = true, hideOnEscape = true, preferredIndex = 3,
+}
+
+local function ActiveLayoutName()
+    local mgr = EditModeManagerFrame
+    local ok, info = pcall(function() return mgr:GetActiveLayoutInfo() end)
+    return ok and info and info.layoutName or "?"
+end
+
 local function QuickMenu(owner)
     MenuUtil.CreateContextMenu(owner, function(_, root)
         root:CreateTitle("Quick Changes")
@@ -591,6 +656,16 @@ local function QuickMenu(owner)
             for _, value in ipairs(change.values) do
                 sub:CreateButton(value .. "%", function() AskQuick(index, value) end)
             end
+        end
+        if ns.ExportExtras and ns.ImportExtras then
+            root:CreateDivider()
+            root:CreateTitle("This Addon's Options")
+            root:CreateButton("Copy As Text", function()
+                StaticPopup_Show("BETTERBLIZZARDEDITMODE_COPY", ActiveLayoutName(), nil, ns.ExportExtras())
+            end)
+            root:CreateButton("Paste From Text", function()
+                StaticPopup_Show("BETTERBLIZZARDEDITMODE_PASTE", ActiveLayoutName())
+            end)
         end
     end)
 end
@@ -624,7 +699,7 @@ ns.OnLogin(function()
         LayoutMenu, mgr)
     layouts:SetPoint("LEFT", dropdown, "RIGHT", 10, 0)
     local quick = Button("BetterBlizzardEditModeQuickButton", "Quick Changes",
-        "One size for every frame of a kind at once, on the layout you are on: unit frames, action buttons, buffs and debuffs.",
+        "One size for every frame of a kind at once, on the layout you are on: unit frames, action buttons, buffs and debuffs. Also: this addon's options as text, to copy or paste.",
         QuickMenu, mgr)
     quick:SetPoint("LEFT", layouts, "RIGHT", 6, 0)
 end)
