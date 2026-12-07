@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.0.0
 
 - Fixed: saving from one of Blizzard's own layouts (which makes a new layout) lost the changes you had
   just made to this addon's options. They now go into the new layout.
