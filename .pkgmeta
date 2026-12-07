@@ -8,4 +8,5 @@ ignore:
   - .github
   - README.md
   - tests
+  - docs
   - BetterBlizzEditMode.jpg
