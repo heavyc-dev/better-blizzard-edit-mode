@@ -178,6 +178,7 @@ function World(opts)
         for _, fn in ipairs(self.hooks.OnHide) do fn(self) end
     end
     function M:IsEditModeLocked() return self.editModeLockState ~= nil end
+    function M:IsEditModeActive() return self.editModeActive end
     function M:EnterEditMode()
         self.editModeActive = true
         self:ClearActiveChangesFlags()
@@ -575,6 +576,8 @@ function RunScenarios(mode)
     W.M:Hide()
     eq(W.popups[UNSAVED], nil, "locked hide: no question")
     eq(ns.HasPendingChanges(), true, "locked hide: still held")
+    ns.SetLayoutValue("TargetFrame", "barLength", 130)
+    eq(At(W.db, "layoutValues", W.ActiveName(), "TargetFrame", "barLength"), nil, "locked hide: a change is held, not saved")
 
     -- layouts renamed, copied, imported, deleted
     W = New({ layouts = { { "Mine", ACCOUNT }, { "Other", ACCOUNT } },

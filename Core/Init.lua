@@ -75,6 +75,15 @@ function ns.IsCharacterLayout(info)
     return character ~= nil and info.layoutType == character
 end
 
+-- Is Edit Mode on? Blizzard's own flag: set as it enters and cleared as it
+-- exits (before its RevertAllChanges), and still set while Edit Mode is only
+-- hidden for a moment (locked, for a settings window opened from it), which
+-- the manager's IsShown is not.
+function ns.EditModeActive()
+    local mgr = EditModeManagerFrame
+    return (mgr and mgr.IsEditModeActive and mgr:IsEditModeActive()) and true or false
+end
+
 -- The layout Edit Mode is on: its name and whether it is the character's own,
 -- or nil when the game doesn't say.
 function ns.ActiveLayout()

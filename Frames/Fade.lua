@@ -31,10 +31,7 @@ local touched = {} -- frames whose opacity we have changed
 local fader = CreateFrame("Frame")
 fader:Hide()
 
-local function Editing()
-    local emf = EditModeManagerFrame
-    return (emf and emf.IsEditModeActive and emf:IsEditModeActive()) and true or false
-end
+local Editing = ns.EditModeActive
 
 local function Target(frame, rule)
     if Editing() then return 1 end

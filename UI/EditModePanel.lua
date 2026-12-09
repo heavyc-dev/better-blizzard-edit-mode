@@ -158,10 +158,7 @@ local function Active()
     return name, char
 end
 
-local function Editing()
-    local mgr = EditModeManagerFrame
-    return (mgr and mgr:IsShown()) and true or false
-end
+local Editing = ns.EditModeActive
 
 -- every layout's values, the account's or the character's
 local function Values(char)
