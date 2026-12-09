@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.1
+
+- Changing an option from a settings window opened inside Edit Mode now waits for Save, like every other
+  change made in Edit Mode, instead of saving at once.
+- Internal tidy-up: shared helpers for refreshing on a layout change, copying settings and reading the
+  active layout. No other change in behaviour.
+
 ## 1.0.0
 
 - Fixed: saving from one of Blizzard's own layouts (which makes a new layout) lost the changes you had
