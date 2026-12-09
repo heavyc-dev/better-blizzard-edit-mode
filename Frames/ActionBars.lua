@@ -103,10 +103,6 @@ ns.OnLogin(function()
     end
     if ActionButton_UpdateRangeIndicator then hooksecurefunc("ActionButton_UpdateRangeIndicator", RangeTint) end
     if ActionButton_UpdateUsable then hooksecurefunc("ActionButton_UpdateUsable", KeepRed) end
-    local ev = CreateFrame("Frame")
-    ev:RegisterEvent("PLAYER_ENTERING_WORLD")
-    ev:RegisterEvent("EDIT_MODE_LAYOUTS_UPDATED")
-    ev:RegisterEvent("UPDATE_BINDINGS")
-    ev:SetScript("OnEvent", function() C_Timer.After(0, ns.RefreshActionBars) end)
+    ns.OnLayoutChanged(ns.RefreshActionBars, "PLAYER_ENTERING_WORLD", "UPDATE_BINDINGS")
     ns.RefreshActionBars()
 end)

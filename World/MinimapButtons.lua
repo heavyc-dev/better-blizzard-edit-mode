@@ -184,7 +184,5 @@ ns.OnLogin(function()
     if lib and lib.RegisterCallback then
         lib.RegisterCallback(ns, "LibDBIcon_IconCreated", function() C_Timer.After(0, Scan) end)
     end
-    local ev = CreateFrame("Frame")
-    ev:RegisterEvent("EDIT_MODE_LAYOUTS_UPDATED")
-    ev:SetScript("OnEvent", function() C_Timer.After(0, ns.RefreshMinimapButtons) end)
+    ns.OnLayoutChanged(ns.RefreshMinimapButtons)
 end)

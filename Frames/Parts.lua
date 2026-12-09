@@ -152,12 +152,8 @@ function ns.RefreshParts()
 end
 
 ns.OnLogin(function()
-    local ev = CreateFrame("Frame")
-    for _, e in ipairs({ "PLAYER_ENTERING_WORLD", "PLAYER_TARGET_CHANGED", "PLAYER_FOCUS_CHANGED",
-        "PLAYER_LEVEL_UP", "PLAYER_UPDATE_RESTING", "GROUP_ROSTER_UPDATE", "EDIT_MODE_LAYOUTS_UPDATED" }) do
-        ev:RegisterEvent(e)
-    end
     -- a frame later: after Blizzard has redrawn the frame for the event
-    ev:SetScript("OnEvent", function() C_Timer.After(0, ns.RefreshParts) end)
+    ns.OnLayoutChanged(ns.RefreshParts, "PLAYER_ENTERING_WORLD", "PLAYER_TARGET_CHANGED", "PLAYER_FOCUS_CHANGED",
+        "PLAYER_LEVEL_UP", "PLAYER_UPDATE_RESTING", "GROUP_ROSTER_UPDATE")
     ns.RefreshParts()
 end)

@@ -54,6 +54,17 @@ local initCallbacks = {}
 function ns.OnLogin(fn) initCallbacks[#initCallbacks + 1] = fn end
 
 -------------------------------------------------------------------------------
+--  Run fn a frame after the Edit Mode layout changes (and after any other
+--  events given), once Blizzard has placed and redrawn its frames for it.
+-------------------------------------------------------------------------------
+function ns.OnLayoutChanged(fn, ...)
+    local ev = CreateFrame("Frame")
+    ev:RegisterEvent("EDIT_MODE_LAYOUTS_UPDATED")
+    for i = 1, select("#", ...) do ev:RegisterEvent((select(i, ...))) end
+    ev:SetScript("OnEvent", function() C_Timer.After(0, fn) end)
+end
+
+-------------------------------------------------------------------------------
 --  Saved settings carry the number of the format they are in (`schema`), the
 --  account's (BetterBlizzardEditModeDB) and each character's
 --  (BetterBlizzardEditModeCharDB) separately. A change to the format adds a

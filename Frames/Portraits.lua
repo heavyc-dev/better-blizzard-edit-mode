@@ -52,11 +52,7 @@ ns.OnLogin(function()
     if UnitFramePortrait_Update then
         hooksecurefunc("UnitFramePortrait_Update", function(frame) ns.Try("Portraits update", Apply, frame) end)
     end
-    local ev = CreateFrame("Frame")
-    for _, e in ipairs({ "PLAYER_ENTERING_WORLD", "PLAYER_TARGET_CHANGED", "PLAYER_FOCUS_CHANGED",
-        "GROUP_ROSTER_UPDATE", "EDIT_MODE_LAYOUTS_UPDATED" }) do
-        ev:RegisterEvent(e)
-    end
-    ev:SetScript("OnEvent", function() C_Timer.After(0, ns.RefreshPortraits) end)
+    ns.OnLayoutChanged(ns.RefreshPortraits, "PLAYER_ENTERING_WORLD", "PLAYER_TARGET_CHANGED", "PLAYER_FOCUS_CHANGED",
+        "GROUP_ROSTER_UPDATE")
     ns.RefreshPortraits()
 end)

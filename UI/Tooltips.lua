@@ -90,9 +90,6 @@ function ns.RefreshTooltips()
 end
 
 ns.OnLogin(function()
-    local ev = CreateFrame("Frame")
-    ev:RegisterEvent("PLAYER_ENTERING_WORLD")
-    ev:RegisterEvent("EDIT_MODE_LAYOUTS_UPDATED")
-    ev:SetScript("OnEvent", function() C_Timer.After(0, ns.RefreshTooltips) end)
+    ns.OnLayoutChanged(ns.RefreshTooltips, "PLAYER_ENTERING_WORLD")
     ns.RefreshTooltips()
 end)

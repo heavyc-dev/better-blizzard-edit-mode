@@ -290,7 +290,5 @@ end
 ns.OnLogin(function()
     HookCastBar()
     C_Timer.After(1, ns.RefreshCastBar) -- after the layout has placed the cast bar
-    local ev = CreateFrame("Frame")
-    ev:RegisterEvent("EDIT_MODE_LAYOUTS_UPDATED")
-    ev:SetScript("OnEvent", function() C_Timer.After(0, ns.RefreshCastBar) end)
+    ns.OnLayoutChanged(ns.RefreshCastBar)
 end)
