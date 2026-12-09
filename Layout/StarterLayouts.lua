@@ -20,12 +20,7 @@ local function Enum_(tbl, key)
     return t and t[key]
 end
 
-local function DeepCopy(t)
-    if type(t) ~= "table" then return t end
-    local c = {}
-    for k, v in pairs(t) do c[k] = DeepCopy(v) end
-    return c
-end
+local DeepCopy = ns.DeepCopy
 
 -- Presets first, then saved layouts: the shape SaveLayouts expects.
 local function LayoutsForSave()
@@ -643,9 +638,7 @@ StaticPopupDialogs["BETTERBLIZZARDEDITMODE_PASTE"] = {
 }
 
 local function ActiveLayoutName()
-    local mgr = EditModeManagerFrame
-    local ok, info = pcall(function() return mgr:GetActiveLayoutInfo() end)
-    return ok and info and info.layoutName or "?"
+    return ns.ActiveLayout() or "?"
 end
 
 local function QuickMenu(owner)

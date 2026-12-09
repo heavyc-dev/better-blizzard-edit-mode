@@ -28,7 +28,7 @@ local function HasGreenFill()
     return C_Texture and C_Texture.GetAtlasInfo and C_Texture.GetAtlasInfo(GREEN_FILL) ~= nil
 end
 
-local isSecret = issecretvalue or function() return false end
+local isSecret = ns.IsSecret
 
 local function Helpful(spellID)
     if C_Spell and C_Spell.IsSpellHelpful then return C_Spell.IsSpellHelpful(spellID) end

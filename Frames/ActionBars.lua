@@ -32,7 +32,7 @@ end
 --  Out-of-range: the whole icon turns red. Range answers that are hidden from
 --  addons are left to Blizzard.
 -------------------------------------------------------------------------------
-local isSecret = issecretvalue or function() return false end
+local isSecret = ns.IsSecret
 local RED = { 0.8, 0.15, 0.15 }
 
 local function RangeTint(btn, checksRange, inRange)

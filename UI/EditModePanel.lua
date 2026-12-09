@@ -149,29 +149,18 @@ local pendingFor -- the layout they were made on, while there are any: { name, c
 local carried -- what Revert All just threw away, for a layout made in the same breath: { values, name, at, saving }
 local blizzardDirty, dirtyAtExit = false, false -- does Blizzard hold unsaved changes of its own?
 
-local function IsCharacterLayout(info)
-    local character = Enum and Enum.EditModeLayoutType and Enum.EditModeLayoutType.Character
-    return character ~= nil and info.layoutType == character
-end
+local IsCharacterLayout, Copy = ns.IsCharacterLayout, ns.DeepCopy
 
 -- the layout Edit Mode is on: its name, and whether it is the character's own
 local function Active()
-    local mgr = EditModeManagerFrame
-    local ok, info = pcall(function() return mgr:GetActiveLayoutInfo() end)
-    if not (ok and info and info.layoutName) then return "Default", false end
-    return info.layoutName, IsCharacterLayout(info)
+    local name, char = ns.ActiveLayout()
+    if not name then return "Default", false end
+    return name, char
 end
 
 local function Editing()
     local mgr = EditModeManagerFrame
     return (mgr and mgr:IsShown()) and true or false
-end
-
-local function Copy(t)
-    if type(t) ~= "table" then return t end
-    local c = {}
-    for k, v in pairs(t) do c[k] = Copy(v) end
-    return c
 end
 
 -- every layout's values, the account's or the character's

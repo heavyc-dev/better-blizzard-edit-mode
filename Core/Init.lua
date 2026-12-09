@@ -54,6 +54,37 @@ local initCallbacks = {}
 function ns.OnLogin(fn) initCallbacks[#initCallbacks + 1] = fn end
 
 -------------------------------------------------------------------------------
+--  Small shared helpers.
+-------------------------------------------------------------------------------
+-- Values the game hides from addons in combat can't be compared or counted:
+-- test with this first. (Clients without secret values have nothing hidden.)
+ns.IsSecret = issecretvalue or function() return false end
+
+-- Copy of a table and every table in it; anything else is returned as it is.
+-- (Blizzard's CopyTable errors on a value that is not a table.)
+function ns.DeepCopy(t)
+    if type(t) ~= "table" then return t end
+    local c = {}
+    for k, v in pairs(t) do c[k] = ns.DeepCopy(v) end
+    return c
+end
+
+-- Is this Edit Mode layout (from the game's list) the character's own?
+function ns.IsCharacterLayout(info)
+    local character = Enum and Enum.EditModeLayoutType and Enum.EditModeLayoutType.Character
+    return character ~= nil and info.layoutType == character
+end
+
+-- The layout Edit Mode is on: its name and whether it is the character's own,
+-- or nil when the game doesn't say.
+function ns.ActiveLayout()
+    local mgr = EditModeManagerFrame
+    local ok, info = pcall(function() return mgr:GetActiveLayoutInfo() end)
+    if not (ok and info and info.layoutName) then return nil end
+    return info.layoutName, ns.IsCharacterLayout(info)
+end
+
+-------------------------------------------------------------------------------
 --  Run fn a frame after the Edit Mode layout changes (and after any other
 --  events given), once Blizzard has placed and redrawn its frames for it.
 -------------------------------------------------------------------------------
